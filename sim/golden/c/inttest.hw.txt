@@ -1,0 +1,21 @@
+hello world!
+RV32I base ISA enabled
+integer multiply/divide extension enabled
+XLEN=32
+old mtvec: 0
+new mtvec: 1073742216
+old mstatus: 0
+new mstatus: 8
+an exception has occurred
+handler for interrupt/exception unregistered
+old mie: 0
+new mie: 2184
+old mip: 0
+an interrupt has occurred
+handling software interrupt
+an interrupt has occurred
+handling external interrupt
+an interrupt has occurred
+handling timer interrupt
+new mip: 0
+program is finished, returning 

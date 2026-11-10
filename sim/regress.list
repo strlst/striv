@@ -9,3 +9,8 @@ c/towers          3000000     200000
 c/powers          8000000     200000
 c/matmul          8000000     200000
 c/primesieve      3000000     200000
+# asm: only send_uart uses the UART; the other asm tests are covered by sim/unit pipeline
+asm/send_uart     5000        0
+# FreeRTOS demo: sim golden = reference behaviour incl. 2x "application stack overflow hook"
+# (miriv-bugs B6, demo stacks too small; only visible with sim's fast ticks). Board golden: *.hw.txt
+freertos/demo/rv32izicsr-miriv-gcc/main  3000000  300000

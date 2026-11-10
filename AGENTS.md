@@ -41,19 +41,23 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - [x] `rtl/core` = byte-identical copy of `miriv/vhdl` (`scripts/check_core_identical.sh`).
 - [x] Portable SoC devices in `rtl/soc` (no Altera IP).
 - [x] miriv unit benches run in GHDL (`sim/unit/run.sh`); stale references are marked XFAIL.
-- [x] Vivado non-project flow; timing met at 75 MHz (empty-memory build).
-- [ ] Toolchain installed and software built.
-- [ ] GHDL program regression (`sim/regress.sh`): helloworld, md5, the rest, FreeRTOS.
-- [ ] Hardware: helloworld, md5, FreeRTOS on the Basys 3.
+- [x] Vivado non-project flow; timing met at 75 MHz (WNS +0.633 ns, 2365 LUT, 8 BRAM tiles).
+- [~] Toolchain: xPack riscv-none-elf-gcc 15.2.0-1 verified; **/opt/riscv install pending (owner runs the sudo command in docs/notes/toolchain.md)**. Session 1 used a scratch copy.
+- [x] GHDL program regression (`sim/regress.sh`): 10 programs incl. FreeRTOS, goldens independently checked.
+- [x] **Hardware (`fpga/basys3/hw_regress.sh`): 10/10 on the Basys 3**, incl. the FreeRTOS demo; interrupts,
+      timer and preemptive FreeRTOS were also checked by hand. **Goal 1 reached.**
+- Open (miriv-bugs.md): B1 ALU latch, B2 timer off-by-one, B5 putnumberhex overflow, B6 FreeRTOS demo stacks.
+- Next candidates (owner decides): riscv-tests (goal 3), program reload without re-synthesis
+  (updatemem / UART loader), CI (goal 4), fixing the logged bugs as documented deviations.
 
 ## Layout
 ```
 rtl/core/        miriv core, verbatim (DO NOT EDIT without logging in docs/notes/core-deviations.md)
 rtl/soc/         devices: ram (BRAM, textio init), uart, counter (mtime), delay, sync, fifo
 rtl/{core,soc,sim}.f   source lists in analysis order, used by GHDL and by Vivado
-sim/             GHDL: Makefile, tb/tb_cpu.vhd, regress.sh, regress.list, golden/, unit/
+sim/             GHDL: Makefile, tb/tb_cpu.vhd, regress.sh, regress.list, golden/ (*.hw.txt = board), unit/
 fpga/basys3/     top_basys3.vhd, basys3.xdc, build.tcl, program.tcl, project.tcl, Makefile
-sw/              asm/, c/, freertos/ (from miriv/software), toolchain.mk
+sw/              asm/, c/, freertos/ (from miriv/software), toolchain.mk, c/host/ (host reference builds)
 scripts/         uart_capture.py, check_core_identical.sh
 docs/notes/      memory files: status, toolchain, hardware, porting, miriv-bugs, unit-tests
 ```
@@ -76,3 +80,4 @@ docs/notes/      memory files: status, toolchain, hardware, porting, miriv-bugs,
 - Regression: `sim/regress.sh`
 - Bitstream: `make -C fpga/basys3 bit PROG=c/helloworld`
 - Board run: `make -C fpga/basys3 run PROG=c/helloworld`
+- Board regression: `fpga/basys3/hw_regress.sh`

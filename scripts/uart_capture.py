@@ -6,10 +6,12 @@
 
 Starts reading right away, so run it *before* programming or resetting the board.
 Stops after --timeout seconds in total, or --idle seconds without data once
-data has arrived. '\r' is dropped so the result matches the simulation's
+data has arrived (and, with --arm-file, once that file exists). '\r' is dropped so the result matches the simulation's
 output.txt, which is split on '\n' only.
-With --golden: exit 0 if the capture starts with the golden content (after
-trailing whitespace is stripped), otherwise 1. --exact compares the whole text.
+With --golden: exit 0 if the golden content appears in the capture, otherwise 1
+(trailing whitespace stripped, '\r' ignored). A substring match because the
+capture starts before programming, so a design that is still running may print
+first. --exact compares the whole text.
 """
 import argparse
 import os
@@ -38,12 +40,15 @@ def open_tty(dev, baud):
     return fd
 
 
-def capture(fd, timeout, idle, echo):
+def capture(fd, timeout, idle, echo, arm_file=None):
     data = bytearray()
     start = last = time.monotonic()
+    armed = arm_file is None
     while True:
         now = time.monotonic()
-        if now - start >= timeout or (data and now - last >= idle):
+        if not armed and os.path.exists(arm_file):
+            armed, last = True, now   # idle timeout counts from arming
+        if now - start >= timeout or (armed and data and now - last >= idle):
             break
         r, _, _ = select.select([fd], [], [], 0.05)
         if r:
@@ -68,13 +73,15 @@ def main():
     ap.add_argument("--exact", action="store_true")
     ap.add_argument("-q", "--quiet", action="store_true")
     ap.add_argument("--ready-file", help="touch this file once the port is open")
+    ap.add_argument("--arm-file", help="don't apply the idle timeout before this file exists "
+                    "(e.g. created once programming is done)")
     a = ap.parse_args()
 
     fd = open_tty(a.device, a.baud)
     if a.ready_file:
         open(a.ready_file, "w").close()
     try:
-        raw = capture(fd, a.timeout, a.idle, not a.quiet)
+        raw = capture(fd, a.timeout, a.idle, not a.quiet, a.arm_file)
     finally:
         os.close(fd)
     text = raw.decode("latin-1").replace("\r", "")
@@ -86,7 +93,7 @@ def main():
         with open(a.golden, encoding="latin-1") as f:
             gold = f.read().replace("\r", "").rstrip()
         got = text.rstrip()
-        ok = (got == gold) if a.exact else got.startswith(gold)
+        ok = (got == gold) if a.exact else (gold in got)
         print(f"[uart_capture] golden {a.golden}: {'MATCH' if ok else 'MISMATCH'}", file=sys.stderr)
         return 0 if ok else 1
     return 0 if raw else 2

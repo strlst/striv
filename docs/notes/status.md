@@ -1,5 +1,23 @@
 # Status log (newest first)
 
+## 2026-11-10: goal 1 reached (session 1, later)
+- Toolchain: xPack riscv-none-elf-gcc 15.2.0-1 (sha256 aaaa8060...3758). Builds need `-std=gnu17`
+  (GCC 15 defaults to C23).
+- **Board (Basys 3 @ 75 MHz), `fpga/basys3/hw_regress.sh`: 10/10 PASS**: helloworld, md5
+  (RFC 1321 self-test), sort, multiply, towers, powers, matmul, primesieve (byte-exact against a host
+  build), inttest, FreeRTOS demo (primesieve + matmul tasks; results checked by hand).
+- Also verified on the board, not in hw_regress (timing-dependent output):
+  - mtime: polled timer, one line per 2 s; measured rate 0.98691 MHz (miriv-bugs B2)
+  - vecinttest: vectored mtvec, ecall/ebreak, software, external and timer interrupts (timer every 10 s as programmed)
+  - FreeRTOS **preemptive** variant (scratch build, not committed): the demo's commented-out
+    task1/task2 (vTaskDelay 1 s / 2 s) with the tick hook enabled. Correct 2:1 cadence and ~100 ticks/s
+- GHDL regression (`sim/regress.sh`) covers 10 programs; FreeRTOS in sim shows miriv-bugs B6.
+- Timing baselines (sim, cycles to the last UART write): md5 64492, sort 4473, multiply 94291, towers 31357,
+  powers 576713, matmul 250065, primesieve 88657.
+- GHDL speed is about 4k cycles/s (mcode). That is fine for these programs; riscv-tests may need optimization (GHDL llvm/gcc backend, -O2).
+- Known limitations: no program reload without re-synthesis (`updatemem` or a UART loader would fix that).
+  The btnC reset doesn't restore .data/.bss (BRAM keeps the modified contents; miriv reloaded over JTAG). Not tested by hand yet.
+
 ## 2026-11-10: goal 1 bring-up (session 1)
 - Fresh repo; the old riscv-bt history is kept at `.git-riscv-bt/`. `.gitignore`
   reference entries are anchored (`/miriv`), because the FreeRTOS port directory is also called `miriv`.
@@ -10,3 +28,4 @@
 - Vivado 2023.2 empty-memory build: timing met at 75 MHz (WNS +0.633 ns), 2365 LUT /
   1144 FF / 8 BRAM tiles. ALU latch logged as miriv-bugs B1. JTAG programming works.
 - Toolchain: xPack riscv-none-elf-gcc 15.2.0-1 (see toolchain.md).
+- Gotcha: `while pgrep -f "pattern"` wait loops match their own command line and never end; use `pgrep -x`/PIDs or the tool's background notifications instead.

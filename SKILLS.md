@@ -60,13 +60,21 @@ Changing the program means re-synthesizing (BRAM init is a generic).
 
 ## S7 Run on the board
 ```
-make -C fpga/basys3 run PROG=c/helloworld [TIMEOUT=15] [IDLE=3]
+make -C fpga/basys3 run PROG=c/helloworld [TIMEOUT=40] [IDLE=8]
 ```
 This starts `scripts/uart_capture.py` on `/dev/ttyUSB1`, programs the FPGA over JTAG,
 captures the output into `build/<PROG>/uart.txt` and compares it with
 `sim/golden/<PROG>.hw.txt` if that exists, otherwise `sim/golden/<PROG>.txt`
-(prefix match). Press btnC to reset and rerun the program; `make -C fpga/basys3 uart` just watches.
+(substring match; the capture starts before programming). Press btnC to reset and rerun the program; `make -C fpga/basys3 uart` just watches.
 If ttyUSB1 is missing: replug the board, or check `ls /dev/serial/by-id/`.
+
+## S7b Hardware regression
+```
+fpga/basys3/hw_regress.sh [prog...]
+```
+Builds (cached per program), programs and checks every program that has a board golden.
+Takes about 2 minutes per program once bitstreams exist, about 5 minutes per program to build one
+(several Vivado builds run fine in parallel: 16 cores, 30 GB).
 
 ## S8 Open in the Vivado GUI
 ```
@@ -78,5 +86,6 @@ The project is generated from the same source lists, so it is never the source o
 1. Put the source in `sw/c` (C, linked with `crt0.o` + `libc.a`) or `sw/asm`.
 2. Build it (S1) and check the size.
 3. Add a line to `sim/regress.list`, run `UPDATE=1 sim/regress.sh <prog>`, and
-   verify the golden content independently before committing it.
+   verify the golden content independently before committing it. For deterministic C programs
+   `sw/c/host/run_host.sh <prog>` gives an independent reference (native host build).
 4. Optionally add `sim/golden/<prog>.hw.txt` for the full hardware output.

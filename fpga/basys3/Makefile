@@ -14,8 +14,8 @@ VFLAGS   := -mode batch -nojournal
 PROG     ?= c/helloworld
 CLK_FREQ ?= 75000000
 UART     ?= /dev/ttyUSB1
-TIMEOUT  ?= 15
-IDLE     ?= 3
+TIMEOUT  ?= 40
+IDLE     ?= 8
 
 IMEM   := $(ROOT)/sw/$(PROG).imem.mif
 DMEM   := $(ROOT)/sw/$(PROG).dmem.mif
@@ -45,13 +45,13 @@ program: $(BIT)
 # start the capture first (it flushes the port), then program; programming
 # releases reset, so the program's output comes right after configuration
 run: $(BIT)
-	@rm -f $(BDIR)/uart.ready
+	@rm -f $(BDIR)/uart.ready $(BDIR)/uart.armed
 	@( python3 $(ROOT)/scripts/uart_capture.py -q -d $(UART) -t $(TIMEOUT) --idle $(IDLE) \
-		--ready-file $(BDIR)/uart.ready -o $(BDIR)/uart.txt \
+		--ready-file $(BDIR)/uart.ready --arm-file $(BDIR)/uart.armed -o $(BDIR)/uart.txt \
 		$(if $(wildcard $(GOLDEN)),--golden $(GOLDEN)) ; echo $$? > $(BDIR)/uart.rc ) & \
 	while [ ! -f $(BDIR)/uart.ready ]; do sleep 0.1; done; \
 	$(VIVADO) $(VFLAGS) -nolog -source $(CURDIR)/program.tcl -tclargs $(BIT) | grep -E 'STRIV:|ERROR'; \
-	wait; cat $(BDIR)/uart.txt; exit $$(cat $(BDIR)/uart.rc)
+	touch $(BDIR)/uart.armed; wait; cat $(BDIR)/uart.txt; exit $$(cat $(BDIR)/uart.rc)
 
 uart:
 	python3 $(ROOT)/scripts/uart_capture.py -d $(UART) -t 3600 --idle 3600
