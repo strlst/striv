@@ -2,7 +2,7 @@ include ../../../toolchain.mk
 PREFIX=$(RISCV_PREFIX:%-=%)
 
 AS=$(PREFIX)-as
-CC=$(PREFIX)-gcc $(ARCH_FLAGS)
+CC=$(PREFIX)-gcc $(ARCH_FLAGS) $(CSTD)
 LD=$(PREFIX)-gcc $(ARCH_FLAGS) -nostartfiles -Wl,--omagic,--entry,_start,-Ttext=0x40000000,--section-start,.rodata=4
 AR=$(PREFIX)-ar
 OBJCOPY=$(PREFIX)-objcopy

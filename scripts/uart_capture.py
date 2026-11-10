@@ -84,7 +84,7 @@ def main():
     print(f"\n[uart_capture] {len(raw)} bytes from {a.device}", file=sys.stderr)
     if a.golden:
         with open(a.golden, encoding="latin-1") as f:
-            gold = f.read().rstrip()
+            gold = f.read().replace("\r", "").rstrip()
         got = text.rstrip()
         ok = (got == gold) if a.exact else got.startswith(gold)
         print(f"[uart_capture] golden {a.golden}: {'MATCH' if ok else 'MISMATCH'}", file=sys.stderr)

@@ -1,0 +1,381 @@
+hello from powers
+int int int
+-3**1 = -3
+uint uint uint
+3**1 = 3
+llong llong llong
+-3**1 = -3
+ullong ullong ullong
+3**1 = 3
+ullong llong ullong
+3**1 = 4294967293
+llong ullong llong
+-3**1 = 3
+int int int
+-1162261467 / -3 = 387420489
+uint uint uint
+1162261467 / 3 = 387420489
+int int int
+-1162261467 % -3 = 0
+uint uint uint
+1162261467 % 3 = 0
+int int int
+-3**2 = 9
+uint uint uint
+3**2 = 9
+llong llong llong
+-3**2 = 9
+ullong ullong ullong
+3**2 = 4294967287
+ullong llong ullong
+3**2 = 4294967287
+llong ullong llong
+-3**2 = -9
+int int int
+-1162261467 / 9 = -129140163
+uint uint uint
+1162261467 / 9 = 129140163
+int int int
+-1162261467 % 9 = 0
+uint uint uint
+1162261467 % 9 = 0
+int int int
+-3**3 = -27
+uint uint uint
+3**3 = 27
+llong llong llong
+-3**3 = -27
+ullong ullong ullong
+3**3 = 27
+ullong llong ullong
+3**3 = 4294967269
+llong ullong llong
+-3**3 = 27
+int int int
+-1162261467 / -27 = 43046721
+uint uint uint
+1162261467 / 27 = 43046721
+int int int
+-1162261467 % -27 = 0
+uint uint uint
+1162261467 % 27 = 0
+int int int
+-3**4 = 81
+uint uint uint
+3**4 = 81
+llong llong llong
+-3**4 = 81
+ullong ullong ullong
+3**4 = 4294967215
+ullong llong ullong
+3**4 = 4294967215
+llong ullong llong
+-3**4 = -81
+int int int
+-1162261467 / 81 = -14348907
+uint uint uint
+1162261467 / 81 = 14348907
+int int int
+-1162261467 % 81 = 0
+uint uint uint
+1162261467 % 81 = 0
+int int int
+-3**5 = -243
+uint uint uint
+3**5 = 243
+llong llong llong
+-3**5 = -243
+ullong ullong ullong
+3**5 = 243
+ullong llong ullong
+3**5 = 4294967053
+llong ullong llong
+-3**5 = 243
+int int int
+-1162261467 / -243 = 4782969
+uint uint uint
+1162261467 / 243 = 4782969
+int int int
+-1162261467 % -243 = 0
+uint uint uint
+1162261467 % 243 = 0
+int int int
+-3**6 = 729
+uint uint uint
+3**6 = 729
+llong llong llong
+-3**6 = 729
+ullong ullong ullong
+3**6 = 4294966567
+ullong llong ullong
+3**6 = 4294966567
+llong ullong llong
+-3**6 = -729
+int int int
+-1162261467 / 729 = -1594323
+uint uint uint
+1162261467 / 729 = 1594323
+int int int
+-1162261467 % 729 = 0
+uint uint uint
+1162261467 % 729 = 0
+int int int
+-3**7 = -2187
+uint uint uint
+3**7 = 2187
+llong llong llong
+-3**7 = -2187
+ullong ullong ullong
+3**7 = 2187
+ullong llong ullong
+3**7 = 4294965109
+llong ullong llong
+-3**7 = 2187
+int int int
+-1162261467 / -2187 = 531441
+uint uint uint
+1162261467 / 2187 = 531441
+int int int
+-1162261467 % -2187 = 0
+uint uint uint
+1162261467 % 2187 = 0
+int int int
+-3**8 = 6561
+uint uint uint
+3**8 = 6561
+llong llong llong
+-3**8 = 6561
+ullong ullong ullong
+3**8 = 4294960735
+ullong llong ullong
+3**8 = 4294960735
+llong ullong llong
+-3**8 = -6561
+int int int
+-1162261467 / 6561 = -177147
+uint uint uint
+1162261467 / 6561 = 177147
+int int int
+-1162261467 % 6561 = 0
+uint uint uint
+1162261467 % 6561 = 0
+int int int
+-3**9 = -19683
+uint uint uint
+3**9 = 19683
+llong llong llong
+-3**9 = -19683
+ullong ullong ullong
+3**9 = 19683
+ullong llong ullong
+3**9 = 4294947613
+llong ullong llong
+-3**9 = 19683
+int int int
+-1162261467 / -19683 = 59049
+uint uint uint
+1162261467 / 19683 = 59049
+int int int
+-1162261467 % -19683 = 0
+uint uint uint
+1162261467 % 19683 = 0
+int int int
+-3**10 = 59049
+uint uint uint
+3**10 = 59049
+llong llong llong
+-3**10 = 59049
+ullong ullong ullong
+3**10 = 4294908247
+ullong llong ullong
+3**10 = 4294908247
+llong ullong llong
+-3**10 = -59049
+int int int
+-1162261467 / 59049 = -19683
+uint uint uint
+1162261467 / 59049 = 19683
+int int int
+-1162261467 % 59049 = 0
+uint uint uint
+1162261467 % 59049 = 0
+int int int
+-3**11 = -177147
+uint uint uint
+3**11 = 177147
+llong llong llong
+-3**11 = -177147
+ullong ullong ullong
+3**11 = 177147
+ullong llong ullong
+3**11 = 4294790149
+llong ullong llong
+-3**11 = 177147
+int int int
+-1162261467 / -177147 = 6561
+uint uint uint
+1162261467 / 177147 = 6561
+int int int
+-1162261467 % -177147 = 0
+uint uint uint
+1162261467 % 177147 = 0
+int int int
+-3**12 = 531441
+uint uint uint
+3**12 = 531441
+llong llong llong
+-3**12 = 531441
+ullong ullong ullong
+3**12 = 4294435855
+ullong llong ullong
+3**12 = 4294435855
+llong ullong llong
+-3**12 = -531441
+int int int
+-1162261467 / 531441 = -2187
+uint uint uint
+1162261467 / 531441 = 2187
+int int int
+-1162261467 % 531441 = 0
+uint uint uint
+1162261467 % 531441 = 0
+int int int
+-3**13 = -1594323
+uint uint uint
+3**13 = 1594323
+llong llong llong
+-3**13 = -1594323
+ullong ullong ullong
+3**13 = 1594323
+ullong llong ullong
+3**13 = 4293372973
+llong ullong llong
+-3**13 = 1594323
+int int int
+-1162261467 / -1594323 = 729
+uint uint uint
+1162261467 / 1594323 = 729
+int int int
+-1162261467 % -1594323 = 0
+uint uint uint
+1162261467 % 1594323 = 0
+int int int
+-3**14 = 4782969
+uint uint uint
+3**14 = 4782969
+llong llong llong
+-3**14 = 4782969
+ullong ullong ullong
+3**14 = 4290184327
+ullong llong ullong
+3**14 = 4290184327
+llong ullong llong
+-3**14 = -4782969
+int int int
+-1162261467 / 4782969 = -243
+uint uint uint
+1162261467 / 4782969 = 243
+int int int
+-1162261467 % 4782969 = 0
+uint uint uint
+1162261467 % 4782969 = 0
+int int int
+-3**15 = -14348907
+uint uint uint
+3**15 = 14348907
+llong llong llong
+-3**15 = -14348907
+ullong ullong ullong
+3**15 = 14348907
+ullong llong ullong
+3**15 = 4280618389
+llong ullong llong
+-3**15 = 14348907
+int int int
+-1162261467 / -14348907 = 81
+uint uint uint
+1162261467 / 14348907 = 81
+int int int
+-1162261467 % -14348907 = 0
+uint uint uint
+1162261467 % 14348907 = 0
+int int int
+-3**16 = 43046721
+uint uint uint
+3**16 = 43046721
+llong llong llong
+-3**16 = 43046721
+ullong ullong ullong
+3**16 = 4251920575
+ullong llong ullong
+3**16 = 4251920575
+llong ullong llong
+-3**16 = -43046721
+int int int
+-1162261467 / 43046721 = -27
+uint uint uint
+1162261467 / 43046721 = 27
+int int int
+-1162261467 % 43046721 = 0
+uint uint uint
+1162261467 % 43046721 = 0
+int int int
+-3**17 = -129140163
+uint uint uint
+3**17 = 129140163
+llong llong llong
+-3**17 = -129140163
+ullong ullong ullong
+3**17 = 129140163
+ullong llong ullong
+3**17 = 4165827133
+llong ullong llong
+-3**17 = 129140163
+int int int
+-1162261467 / -129140163 = 9
+uint uint uint
+1162261467 / 129140163 = 9
+int int int
+-1162261467 % -129140163 = 0
+uint uint uint
+1162261467 % 129140163 = 0
+int int int
+-3**18 = 387420489
+uint uint uint
+3**18 = 387420489
+llong llong llong
+-3**18 = 387420489
+ullong ullong ullong
+3**18 = 3907546807
+ullong llong ullong
+3**18 = 3907546807
+llong ullong llong
+-3**18 = -387420489
+int int int
+-1162261467 / 387420489 = -3
+uint uint uint
+1162261467 / 387420489 = 3
+int int int
+-1162261467 % 387420489 = 0
+uint uint uint
+1162261467 % 387420489 = 0
+int int int
+-3**19 = -1162261467
+uint uint uint
+3**19 = 1162261467
+llong llong llong
+-3**19 = -1162261467
+ullong ullong ullong
+3**19 = 1162261467
+ullong llong ullong
+3**19 = 3132705829
+llong ullong llong
+-3**19 = 1162261467
+int int int
+-1162261467 / -1162261467 = 1
+uint uint uint
+1162261467 / 1162261467 = 1
+int int int
+-1162261467 % -1162261467 = 0
+uint uint uint
+1162261467 % 1162261467 = 0

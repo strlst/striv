@@ -1,0 +1,11 @@
+# prog            max_cycles  idle_cycles   (idle: stop this many cycles after the last UART write; 0 = run to max)
+# helloworld: the 10x3M delay loops are far too long for GHDL, so the sim golden is only the banner
+c/helloworld      20000       0
+c/md5             3000000     200000
+# deterministic programs; golden = native host build of the same source (sw/c/host/run_host.sh)
+c/sort            3000000     200000
+c/multiply        3000000     200000
+c/towers          3000000     200000
+c/powers          8000000     200000
+c/matmul          8000000     200000
+c/primesieve      3000000     200000

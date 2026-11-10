@@ -1,7 +1,7 @@
 include ../toolchain.mk
 PREFIX=$(RISCV_PREFIX:%-=%)
 
-CC=${PREFIX}-gcc $(ARCH_FLAGS)
+CC=${PREFIX}-gcc $(ARCH_FLAGS) $(CSTD)
 AS=${PREFIX}-as $(ARCH_FLAGS)
 LD=${PREFIX}-ld -m elf32lriscv -N --section-start=.text=0x0 -no-relax
 AR=${PREFIX}-ar
