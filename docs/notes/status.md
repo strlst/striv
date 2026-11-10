@@ -1,5 +1,7 @@
 # Status log (newest first)
 
+## 2026-11-11: toolchain installed at /opt/riscv (owner); builds verified from PATH
+
 ## 2026-11-10: goal 1 reached (session 1, later)
 - Toolchain: xPack riscv-none-elf-gcc 15.2.0-1 (sha256 aaaa8060...3758). Builds need `-std=gnu17`
   (GCC 15 defaults to C23).

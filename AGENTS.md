@@ -42,7 +42,7 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - [x] Portable SoC devices in `rtl/soc` (no Altera IP).
 - [x] miriv unit benches run in GHDL (`sim/unit/run.sh`); stale references are marked XFAIL.
 - [x] Vivado non-project flow; timing met at 75 MHz (WNS +0.633 ns, 2365 LUT, 8 BRAM tiles).
-- [~] Toolchain: xPack riscv-none-elf-gcc 15.2.0-1 verified; **/opt/riscv install pending (owner runs the sudo command in docs/notes/toolchain.md)**. Session 1 used a scratch copy.
+- [x] Toolchain: xPack riscv-none-elf-gcc 15.2.0-1 installed at /opt/xpack-riscv-none-elf-gcc-15.2.0-1, symlink /opt/riscv (on PATH); docs/notes/toolchain.md.
 - [x] GHDL program regression (`sim/regress.sh`): 10 programs incl. FreeRTOS, goldens independently checked.
 - [x] **Hardware (`fpga/basys3/hw_regress.sh`): 10/10 on the Basys 3**, incl. the FreeRTOS demo; interrupts,
       timer and preemptive FreeRTOS were also checked by hand. **Goal 1 reached.**
