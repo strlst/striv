@@ -11,3 +11,5 @@ fpga/*/project/
 *.jou
 vivado*.log
 vivado_*.str
+__pycache__/
+*.pyc
