@@ -1,0 +1,78 @@
+# AGENTS.md: striv project memory
+
+Read this file first. It is the shared memory for anyone working on this repo,
+human or AI. Keep it short, current and true. Details go in `docs/notes/*.md`;
+recurring procedures go in `SKILLS.md`.
+
+## What striv is
+striv revives **miriv**, a RISC-V (RV32IM + Zicsr, M-mode traps, CLINT-style
+timer) 5-stage pipelined VHDL processor written as a bachelor project (see
+`thesis/`). The original targeted Altera Cyclone IV (DE2-115 / DE0-Nano) with
+Quartus and ModelSim. striv targets a **Digilent Basys 3 (Xilinx Artix-7
+XC7A35T-1CPG236C)** with **Vivado 2023.2**, and simulates with **GHDL**.
+
+## Goals (owner's order; work on exactly one at a time)
+1. **Port miriv to the Basys 3 in Vivado**, with simulation and real-hardware tests.  <- CURRENT
+2. Keep this memory (`AGENTS.md`, `SKILLS.md`, `docs/notes/`).  (ongoing, alongside)
+3. Widen verification to the full `riscv-tests` suite.
+4. CI on GitHub where it fits (GHDL sim and sw builds; no Vivado in CI).
+5. Evaluate whether Linux is feasible on striv on a Basys 3.
+6. Maybe move to SystemVerilog once the port is mature.
+
+Rules from the owner:
+- **Work on one goal at a time.** Combine goals only when there is a real
+  opportunity and it adds no needless complexity.
+- Aim for **cycle-identical** behaviour with miriv first. Fix bugs and improve
+  performance afterwards, as separate, documented changes.
+- **Get the reference running before fixing anything.** Log suspected miriv bugs in
+  `docs/notes/miriv-bugs.md` and report them; fix only what blocks bring-up.
+- Simulation-driven verification and real hardware tests both matter. Keep both moving.
+- `miriv/`, `thesis/`, `prompt`, `misc/` are **read-only reference material**
+  (gitignored). Never edit them. Anything striv needs is copied into the repo
+  (CI won't have the reference copies).
+- Software is built only with `-march=rv32im_zicsr -mabi=ilp32` (32-bit
+  toolchain; no riscv64 toolchains, no clang).
+- Commits end with the `Co-Authored-By` trailer the session asks for. Commit only
+  when the owner asked for it or it is part of an approved plan.
+
+## Status (update this when it changes)
+See `docs/notes/status.md` for the detailed log. Short version:
+- [x] Fresh git history; old riscv-bt history kept in `.git-riscv-bt/` (`git --git-dir=.git-riscv-bt log`).
+- [x] `rtl/core` = byte-identical copy of `miriv/vhdl` (`scripts/check_core_identical.sh`).
+- [x] Portable SoC devices in `rtl/soc` (no Altera IP).
+- [x] miriv unit benches run in GHDL (`sim/unit/run.sh`); stale references are marked XFAIL.
+- [x] Vivado non-project flow; timing met at 75 MHz (empty-memory build).
+- [ ] Toolchain installed and software built.
+- [ ] GHDL program regression (`sim/regress.sh`): helloworld, md5, the rest, FreeRTOS.
+- [ ] Hardware: helloworld, md5, FreeRTOS on the Basys 3.
+
+## Layout
+```
+rtl/core/        miriv core, verbatim (DO NOT EDIT without logging in docs/notes/core-deviations.md)
+rtl/soc/         devices: ram (BRAM, textio init), uart, counter (mtime), delay, sync, fifo
+rtl/{core,soc,sim}.f   source lists in analysis order, used by GHDL and by Vivado
+sim/             GHDL: Makefile, tb/tb_cpu.vhd, regress.sh, regress.list, golden/, unit/
+fpga/basys3/     top_basys3.vhd, basys3.xdc, build.tcl, program.tcl, project.tcl, Makefile
+sw/              asm/, c/, freertos/ (from miriv/software), toolchain.mk
+scripts/         uart_capture.py, check_core_identical.sh
+docs/notes/      memory files: status, toolchain, hardware, porting, miriv-bugs, unit-tests
+```
+
+## Key facts (things that are easy to get wrong)
+- Memory map, CPU side (word addresses, 14 bits): data bits [13:12] `00`=DMEM, `10`=mtime/mtimecmp,
+  `11`=UART (status at byte -8, data at byte -4). IMEM is a separate port; `.text` links at 0x40000000.
+  Each memory has 4096 words (16 KiB).
+- The `.mif` files are **not** Altera MIF. They hold one 32-bit hex word per line, in memory byte
+  order (no byte swap; `hex2mif.pl`). The core swaps bytes internally, which is why the
+  UART uses `wrdata(31:24)` and the counter swaps bytes.
+- `rtl/core/core.vhd` instantiates `cache(bypass)`: the data cache is **not** used in the reference build.
+- The UART is `/dev/ttyUSB1` (FT2232 interface 1); ttyUSB0 is the JTAG side.
+- Sim timer: `TICK_CYCLES=2` (as in miriv's bootloader_sim). Hardware uses CLK_FREQ/1e6.
+- Vivado flags a latch in `alu.vhd` (miriv bug B1). `build.tcl` allows it and fails on any other latch.
+
+## How to run (details in SKILLS.md)
+- Unit benches: `sim/unit/run.sh`
+- Program sim: `make -C sw/c helloworld && make -C sim run PROG=c/helloworld`
+- Regression: `sim/regress.sh`
+- Bitstream: `make -C fpga/basys3 bit PROG=c/helloworld`
+- Board run: `make -C fpga/basys3 run PROG=c/helloworld`

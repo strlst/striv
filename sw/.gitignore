@@ -1,0 +1,9 @@
+*.o
+*.mif
+*.a
+*.elf
+*.s
+*.hex
+*.i
+*.instr
+*.csr

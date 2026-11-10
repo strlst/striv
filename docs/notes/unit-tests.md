@@ -1,0 +1,16 @@
+# miriv unit benches under GHDL
+
+Ported from `miriv/test/*` to `sim/unit/<test>/` (tb + testdata, so CI does
+not need `miriv/`). Run with `sim/unit/run.sh [test...]`.
+
+| Test | Result | Notes |
+|------|--------|-------|
+| alu, csr, memu, muldiv, regfile_passthrough, trap | PASS | unchanged benches |
+| cache_mem | PASS (80/80) | bench changed: uses `work.devices` instead of `library bootloader` / `dev`; the in/out reference is a generic (default `*_2w`, which matches `cache_pkg` WAYS_LD=1; miriv symlinked one of three). Covers `rtl/soc` ram + delay (DMEM_DELAY=2) |
+| pipeline: minimal arith memory fwd startup | PASS | bench changed: ties the newer `ext_irq`/`tim_irq` ports to '0' |
+| pipeline: jump, mem_fwd | XFAIL | The stores are the same (same addresses, same data, same order, no wrong-path stores) but arrive 3 cycles **earlier**. The reference traces predate the osext branch predictor (`osext/bp.vhd`), which removes the taken-branch penalty |
+| regfile | XFAIL (2 vectors) | The bench expects writes to be suppressed during `stall`. The RTL writes regardless (the stall-gated version is left commented out in `regfile.vhd`), so this is a deliberate RTL change |
+| wb | XFAIL (3 vectors) | The bench expects `WBS_OPC` to produce old_pc+4 in wb. The RTL no longer handles `WBS_OPC` in wb (the link value comes through `aluresult`; `WBS_OPC` is never used) |
+
+Next step (not part of goal 1): regenerate the stale references from the
+current RTL after review, or replace these benches with riscv-tests (goal 3).

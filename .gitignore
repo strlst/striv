@@ -1,0 +1,13 @@
+/miriv
+/misc
+/prompt
+/thesis
+/.git-riscv-bt/
+# build products
+sim/build/
+fpga/*/build/
+fpga/*/project/
+.Xil/
+*.jou
+vivado*.log
+vivado_*.str
