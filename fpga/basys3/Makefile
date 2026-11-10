@@ -21,8 +21,9 @@ IMEM   := $(ROOT)/sw/$(PROG).imem.mif
 DMEM   := $(ROOT)/sw/$(PROG).dmem.mif
 BDIR   := $(CURDIR)/build/$(PROG)
 BIT    := $(BDIR)/striv.bit
-GOLDEN := $(ROOT)/sim/golden/$(PROG).txt
-HDL    := $(shell grep -h -v -e '^[[:space:]]*\#' -e '^[[:space:]]*$$' $(ROOT)/rtl/core.f $(ROOT)/rtl/soc.f | sed 's|^|$(ROOT)/|')
+GOLDEN := $(firstword $(wildcard $(ROOT)/sim/golden/$(PROG).hw.txt) $(ROOT)/sim/golden/$(PROG).txt)
+HASH   := \#
+HDL    := $(shell grep -h -v -e '^[[:space:]]*$(HASH)' -e '^[[:space:]]*$$' $(ROOT)/rtl/core.f $(ROOT)/rtl/soc.f | sed 's|^|$(ROOT)/|')
 
 all: bit
 

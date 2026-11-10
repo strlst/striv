@@ -6,6 +6,7 @@
 #   make regress                                   run all programs in regress.list against golden/
 #
 # Options: MAX_CYCLES=n IDLE_CYCLES=n TICK_CYCLES=n WAVE=1 (writes build/wave.ghw)
+#          REAL_UART=1 (synthesizable UART + bit-level RX decoder instead of the sim UART)
 
 ROOT       := $(abspath ..)
 BUILD      := $(ROOT)/sim/build
@@ -35,6 +36,9 @@ RUNFLAGS += -gIMEM=$(abspath $(IMEM))
 endif
 ifdef DMEM
 RUNFLAGS += -gDMEM=$(abspath $(DMEM))
+endif
+ifdef REAL_UART
+RUNFLAGS += -gREAL_UART=true
 endif
 ifdef WAVE
 RUNFLAGS += --wave=$(BUILD)/wave.ghw

@@ -10,6 +10,7 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 use std.env.all;
+use std.textio.all;
 
 use work.mem_pkg.all;
 
@@ -20,7 +21,10 @@ entity tb_cpu is
         MAX_CYCLES  : natural := 100000;
         IDLE_CYCLES : natural := 0;
         TICK_CYCLES : natural := 2;
-        EXT_IRQ_AT  : natural := 0     -- >0: pulse ext_irq for one cycle at this cycle
+        EXT_IRQ_AT  : natural := 0;    -- >0: pulse ext_irq for one cycle at this cycle
+        -- true: synthesizable UART (as on hardware) + bit-level RX decoder writing output.txt;
+        -- false: miriv's sim UART (file writer, never busy). Cycle counts differ between the two.
+        REAL_UART   : boolean := false
     );
 end entity;
 
@@ -38,6 +42,11 @@ architecture bench of tb_cpu is
     signal mem_i_out, mem_d_out : mem_out_type;
 
     signal cycle : natural := 0;
+    signal tx    : std_logic;
+
+    constant CLK_FREQ : natural := 75000000;  -- devices view (sets UART divisor)
+    constant BAUD     : natural := 115200;
+    constant BIT_TIME : time    := (CLK_FREQ / BAUD) * CLK_PERIOD;
 
 begin
 
@@ -61,17 +70,17 @@ begin
         DMEM_FILE   => DMEM,
         IMEM_DELAY  => 0,
         DMEM_DELAY  => 0,
-        BAUD        => 115200,
-        CLK_FREQ    => 75000000,
+        BAUD        => BAUD,
+        CLK_FREQ    => CLK_FREQ,
         TICK_CYCLES => TICK_CYCLES,
-        UART_SIM    => true
+        UART_SIM    => not REAL_UART
     )
     port map (
         clk     => clk,
         res_n   => res_n,
         tim_irq => tim_irq,
         rx      => '1',
-        tx      => open,
+        tx      => tx,
 
         mem_i_out => mem_i_out,
         mem_i_in  => mem_i_in,
@@ -98,6 +107,34 @@ begin
         res_n <= '1';
         wait;
     end process;
+
+    -- bit-level 8N1 receiver for the synthesizable UART (same file format as serial_port_sim)
+    gen_rx : if REAL_UART generate
+        uart_rx : process
+            file file_out : text open write_mode is "output.txt";
+            variable l : line;
+            variable b : std_logic_vector(7 downto 0);
+        begin
+            wait until res_n = '1';
+            loop
+                wait until tx = '0';            -- start bit
+                wait for BIT_TIME / 2;
+                assert tx = '0' report "uart_rx: glitch on start bit" severity warning;
+                for i in 0 to 7 loop
+                    wait for BIT_TIME;
+                    b(i) := tx;
+                end loop;
+                wait for BIT_TIME;
+                assert tx = '1' report "uart_rx: framing error" severity error;
+                if to_integer(unsigned(b)) = 10 then
+                    writeline(file_out, l);
+                    flush(file_out);
+                else
+                    write(l, character'val(to_integer(unsigned(b))));
+                end if;
+            end loop;
+        end process;
+    end generate;
 
     ext_irq <= '1' when EXT_IRQ_AT > 0 and cycle = EXT_IRQ_AT else '0';
 
