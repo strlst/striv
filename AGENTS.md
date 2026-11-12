@@ -12,8 +12,9 @@ Quartus and ModelSim. striv targets a **Digilent Basys 3 (Xilinx Artix-7
 XC7A35T-1CPG236C)** with **Vivado 2023.2**, and simulates with **GHDL**.
 
 ## Goals (owner's order; work on exactly one at a time)
-1. **Port miriv to the Basys 3 in Vivado**, with simulation and real-hardware tests.  <- CURRENT
-2. Keep this memory (`AGENTS.md`, `SKILLS.md`, `docs/notes/`).  (ongoing, alongside)
+1. **Port miriv to the Basys 3 in Vivado**, with simulation and real-hardware tests.  (reached, see Status)
+2. **Load programs without re-synthesis.** Changing the program must not require a new
+   bitstream (today: BRAM init generic, about 5 min of Vivado per program).  <- NEXT
 3. Widen verification to the full `riscv-tests` suite.
 4. CI on GitHub where it fits (GHDL sim and sw builds; no Vivado in CI).
 5. Evaluate whether Linux is feasible on striv on a Basys 3.
@@ -27,9 +28,13 @@ Rules from the owner:
 - **Get the reference running before fixing anything.** Log suspected miriv bugs in
   `docs/notes/miriv-bugs.md` and report them; fix only what blocks bring-up.
 - Simulation-driven verification and real hardware tests both matter. Keep both moving.
+- **Keep the memory up to date** (`AGENTS.md`, `SKILLS.md`, `docs/notes/`) as part of every
+  piece of work. This is a standing rule, not a goal.
 - `miriv/`, `thesis/`, `prompt`, `misc/` are **read-only reference material**
-  (gitignored). Never edit them. Anything striv needs is copied into the repo
-  (CI won't have the reference copies).
+  (gitignored). Never edit them. Only material from `miriv/` may be copied into the repo
+  when striv needs it (CI won't have the reference copies). Do **not** copy anything from
+  `thesis/` or the other reference material (diagrams, text, figures); the thesis is a
+  separate work, and the owner will explicitly ask if something should be taken over.
 - Software is built only with `-march=rv32im_zicsr -mabi=ilp32` (32-bit
   toolchain; no riscv64 toolchains, no clang).
 - Commits end with the `Co-Authored-By` trailer the session asks for. Commit only
@@ -47,8 +52,8 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - [x] **Hardware (`fpga/basys3/hw_regress.sh`): 10/10 on the Basys 3**, incl. the FreeRTOS demo; interrupts,
       timer and preemptive FreeRTOS were also checked by hand. **Goal 1 reached.**
 - Open (miriv-bugs.md): B1 ALU latch, B2 timer off-by-one, B5 putnumberhex overflow, B6 FreeRTOS demo stacks.
-- Next candidates (owner decides): riscv-tests (goal 3), program reload without re-synthesis
-  (updatemem / UART loader), CI (goal 4), fixing the logged bugs as documented deviations.
+- Next: goal 2 (program loading without re-synthesis). Fixing the logged bugs happens as
+  documented deviations, when the owner asks.
 
 ## Layout
 ```

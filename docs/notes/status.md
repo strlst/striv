@@ -1,5 +1,13 @@
 # Status log (newest first)
 
+## 2026-11-12: goal 1 re-verified from scratch; goals restructured
+- Clean rebuild of all software with /opt/riscv, all 10 bitstreams rebuilt (WNS +0.633 ns each).
+- sim/regress.sh 10/10 (cycle counts unchanged), sim/unit/run.sh 12 pass + 4 XFAIL,
+  check_core_identical OK, **fpga/basys3/hw_regress.sh 10/10 on the board**.
+- AGENTS.md: memory upkeep is now a standing rule, not a goal. New goal 2 = program loading
+  without re-synthesis (owner's direction: JTAG loader as in miriv, hold the CPU in reset, write
+  IMEM/DMEM, release). Only miriv/ material may be copied into the repo.
+
 ## 2026-11-11: toolchain installed at /opt/riscv (owner); builds verified from PATH
 
 ## 2026-11-10: goal 1 reached (session 1, later)
