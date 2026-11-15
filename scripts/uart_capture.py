@@ -6,7 +6,9 @@
 
 Starts reading right away, so run it *before* programming or resetting the board.
 Stops after --timeout seconds in total, or --idle seconds without data once
-data has arrived (and, with --arm-file, once that file exists). '\r' is dropped so the result matches the simulation's
+data has arrived (and, with --arm-file, once that file exists). With --clear-file, what arrived
+before that file appeared is dropped, and <file>.ack is created to tell the
+loader that it may start the program. '\r' is dropped so the result matches the simulation's
 output.txt, which is split on '\n' only.
 With --golden: exit 0 if the golden content appears in the capture, otherwise 1
 (trailing whitespace stripped, '\r' ignored). A substring match because the
@@ -40,12 +42,17 @@ def open_tty(dev, baud):
     return fd
 
 
-def capture(fd, timeout, idle, echo, arm_file=None):
+def capture(fd, timeout, idle, echo, arm_file=None, clear_file=None):
     data = bytearray()
     start = last = time.monotonic()
     armed = arm_file is None
+    cleared = clear_file is None
     while True:
         now = time.monotonic()
+        if not cleared and os.path.exists(clear_file):
+            cleared = True
+            data.clear()              # drop what an earlier program printed
+            open(clear_file + ".ack", "w").close()   # the loader waits for this before it goes on
         if not armed and os.path.exists(arm_file):
             armed, last = True, now   # idle timeout counts from arming
         if now - start >= timeout or (armed and data and now - last >= idle):
@@ -75,13 +82,15 @@ def main():
     ap.add_argument("--ready-file", help="touch this file once the port is open")
     ap.add_argument("--arm-file", help="don't apply the idle timeout before this file exists "
                     "(e.g. created once programming is done)")
+    ap.add_argument("--clear-file", help="drop everything received before this file exists "
+                    "(e.g. created once the CPU is held in reset for loading)")
     a = ap.parse_args()
 
     fd = open_tty(a.device, a.baud)
     if a.ready_file:
         open(a.ready_file, "w").close()
     try:
-        raw = capture(fd, a.timeout, a.idle, not a.quiet, a.arm_file)
+        raw = capture(fd, a.timeout, a.idle, not a.quiet, a.arm_file, a.clear_file)
     finally:
         os.close(fd)
     text = raw.decode("latin-1").replace("\r", "")

@@ -2,12 +2,18 @@
 #
 #   vivado -mode batch -source build.tcl -tclargs <outdir> <imem.mif> <dmem.mif> [clk_freq]
 #
+# With "-" for both memory files this is the loader bitstream: empty memories,
+# CPU held in reset until fpga/basys3/load.tcl has loaded a program. With
+# files, the program is baked in and starts right after configuration.
+#
 # Writes <outdir>/striv.bit and reports. Exits non-zero when timing fails,
 # a latch is inferred, or a critical warning shows up.
 set script_dir [file dirname [file normalize [info script]]]
 set root       [file normalize "$script_dir/../.."]
 
 lassign $argv outdir imem dmem clk_freq
+if {$imem eq "-"} { set imem "" }
+if {$dmem eq "-"} { set dmem "" }
 if {$outdir eq ""} { set outdir "$script_dir/build" }
 if {$clk_freq eq ""} { set clk_freq 75000000 }
 set outdir [file normalize $outdir]
@@ -37,6 +43,7 @@ read_xdc "$script_dir/basys3.xdc"
 set generics [list CLK_FREQ=$clk_freq]
 if {$imem ne ""} { lappend generics "IMEM_FILE=\"[file normalize $imem]\"" }
 if {$dmem ne ""} { lappend generics "DMEM_FILE=\"[file normalize $dmem]\"" }
+if {$imem eq ""} { lappend generics "RUN_AT_POWERUP=1'b0" }
 
 synth_design -top top_basys3 -part $part -generic $generics
 write_checkpoint -force "$outdir/post_synth.dcp"

@@ -22,13 +22,13 @@ mapfile -t CORE < <(grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' "$ROOT/rtl/c
 # test -> "stop-time" (from the miriv Makefiles; run -all -> empty)
 declare -A STOP=(
     [alu]=5us [cache_mem]=5us [csr]=5us [memu]= [muldiv]=100us
-    [regfile]= [regfile_passthrough]= [trap]=5us [wb]=5us [pipeline]=5us
+    [regfile]= [regfile_passthrough]= [trap]=5us [wb]=5us [pipeline]=5us [jtag_mem]=
 )
 # tests whose reference data is known to be stale (see docs/notes/unit-tests.md)
 declare -A XFAIL=( [pipeline:jump]=1 [pipeline:mem_fwd]=1 [regfile]=1 [wb]=1 )
 
 TESTS=("$@")
-[ ${#TESTS[@]} -eq 0 ] && TESTS=(alu csr memu muldiv regfile regfile_passthrough trap wb cache_mem pipeline)
+[ ${#TESTS[@]} -eq 0 ] && TESTS=(alu csr memu muldiv regfile regfile_passthrough trap wb cache_mem pipeline jtag_mem)
 
 pass=0; fail=0; xfail=0; failed=()
 
@@ -52,8 +52,8 @@ run_one() { # name workdir cwd [ghdl -r args...]
 for t in "${TESTS[@]}"; do
     wd="$BUILD/$t"; mkdir -p "$wd"
     tbs=("$HERE/tb_util_pkg.vhd")
-    # cache_mem needs the SoC devices (miriv: library bootloader)
-    [ "$t" = cache_mem ] && tbs+=("${SIM[@]}" "${SOC[@]}")
+    # cache_mem needs the SoC devices (miriv: library bootloader); jtag_mem is a striv bench for them
+    { [ "$t" = cache_mem ] || [ "$t" = jtag_mem ]; } && tbs+=("${SIM[@]}" "${SOC[@]}")
     [ -f "$HERE/$t/ram.vhd" ] && tbs+=("$HERE/$t/ram.vhd")
     tbs+=("$HERE/$t"/tb*.vhd)
     if ! "$GHDL" -i "${FLAGS[@]}" --workdir="$wd" "${CORE[@]}" "${tbs[@]}" >"$wd/analyze.log" 2>&1 \

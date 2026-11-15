@@ -1,8 +1,16 @@
 -- striv: Basys 3 (XC7A35T-1CPG236C) top level.
 --
--- Takes the place of miriv/quartus/top.vhd plus the Altera PLL and the
--- JTAG bootloader. The program comes from BRAM init (IMEM_FILE/DMEM_FILE,
--- absolute paths, set at synthesis time).
+-- Takes the place of miriv/quartus/top.vhd plus the Altera PLL.
+--
+-- Programs are loaded over JTAG (fpga/basys3/load.tcl) through three user
+-- data registers on the FPGA's own TAP, the counterpart of miriv's
+-- sld_virtual_jtag instructions (rtl/soc/jtag_mem.vhd):
+--   USER2 (IR 0x03) address, USER3 (IR 0x22) write data, USER4 (IR 0x23) read data
+-- USER1 is left free for a Vivado debug hub.
+-- (Vivado probes these registers itself, hence the key in the address scan.)
+-- A program can also be baked in as BRAM init (IMEM_FILE/DMEM_FILE, absolute
+-- paths, set at synthesis time); with RUN_AT_POWERUP = '1' it starts right
+-- after configuration. The loader works on such a bitstream as well.
 --
 --   clk100  W5   100 MHz oscillator -> MMCM -> 75 MHz (miriv's frequency)
 --   btnC    U18  reset (active high)
@@ -27,7 +35,8 @@ entity top_basys3 is
         IMEM_FILE : string  := "";
         DMEM_FILE : string  := "";
         CLK_FREQ  : natural := 75000000;
-        BAUD      : natural := 115200
+        BAUD      : natural := 115200;
+        RUN_AT_POWERUP : std_logic := '1'  -- '0': hold the CPU in reset until a program is loaded
     );
     port (
         clk100 : in  std_logic;
@@ -44,7 +53,12 @@ architecture rtl of top_basys3 is
     signal locked : std_logic;
 
     signal rst_sync : std_logic_vector(3 downto 0) := (others => '0');
-    signal res_n    : std_logic;
+    signal res_n    : std_logic;   -- board reset (button, MMCM lock)
+    signal sys_res_n : std_logic;  -- res_n and the loader's run bit
+
+    signal j_tck_raw, j_tck, j_tdi, j_capture, j_shift, j_update : std_logic;
+    signal j_sel_adr, j_sel_wr, j_sel_rd : std_logic;
+    signal j_tdo_adr, j_tdo_dta : std_logic;
 
     signal ext_irq, tim_irq, tx : std_logic;
 
@@ -92,6 +106,34 @@ begin
     end process;
     res_n <= rst_sync(rst_sync'high);
 
+    -- JTAG loader access. The three primitives see the same TAP; TCK, TDI,
+    -- CAPTURE, SHIFT and UPDATE are taken from the first one.
+    bscan_adr : BSCANE2
+    generic map (JTAG_CHAIN => 2)
+    port map (
+        TCK => j_tck_raw, TDI => j_tdi, CAPTURE => j_capture, SHIFT => j_shift,
+        UPDATE => j_update, SEL => j_sel_adr, TDO => j_tdo_adr,
+        DRCK => open, RESET => open, RUNTEST => open, TMS => open
+    );
+
+    bscan_wr : BSCANE2
+    generic map (JTAG_CHAIN => 3)
+    port map (
+        SEL => j_sel_wr, TDO => j_tdo_dta,
+        TCK => open, TDI => open, CAPTURE => open, SHIFT => open,
+        DRCK => open, RESET => open, RUNTEST => open, TMS => open, UPDATE => open
+    );
+
+    bscan_rd : BSCANE2
+    generic map (JTAG_CHAIN => 4)
+    port map (
+        SEL => j_sel_rd, TDO => j_tdo_dta,
+        TCK => open, TDI => open, CAPTURE => open, SHIFT => open,
+        DRCK => open, RESET => open, RUNTEST => open, TMS => open, UPDATE => open
+    );
+
+    tck_bufg : BUFG port map (I => j_tck_raw, O => j_tck);
+
     ext_irq_sync : entity work.sync
     generic map (
         SYNC_STAGES => 2,
@@ -107,7 +149,7 @@ begin
     core_inst : entity work.core
     port map (
         clk     => clk,
-        res_n   => res_n,
+        res_n   => sys_res_n,
         ext_irq => ext_irq,
         tim_irq => tim_irq,
 
@@ -123,11 +165,26 @@ begin
         IMEM_FILE => IMEM_FILE,
         DMEM_FILE => DMEM_FILE,
         BAUD      => BAUD,
-        CLK_FREQ  => CLK_FREQ
+        CLK_FREQ  => CLK_FREQ,
+        JTAG_LOADER    => true,
+        RUN_AT_POWERUP => RUN_AT_POWERUP
     )
     port map (
         clk     => clk,
         res_n   => res_n,
+        sys_res_n => sys_res_n,
+
+        jtag_tck     => j_tck,
+        jtag_tdi     => j_tdi,
+        jtag_capture => j_capture,
+        jtag_shift   => j_shift,
+        jtag_update  => j_update,
+        jtag_sel_adr => j_sel_adr,
+        jtag_sel_wr  => j_sel_wr,
+        jtag_sel_rd  => j_sel_rd,
+        jtag_tdo_adr => j_tdo_adr,
+        jtag_tdo_dta => j_tdo_dta,
+
         tim_irq => tim_irq,
         rx      => RsRx,
         tx      => tx,

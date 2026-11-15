@@ -1,5 +1,21 @@
 # Status log (newest first)
 
+## 2026-11-15: goal 2 reached, programs load over JTAG without re-synthesis
+- Loader as in miriv (hold, write DMEM/IMEM, run) on three BSCANE2 user registers; details and
+  numbers in `jtag-loader.md`. `make -C fpga/basys3 load|run PROG=x` takes about 13 s (0.1-0.3 s of
+  it is the load; the rest is Vivado starting and exiting) instead of a 5-minute build.
+- Board: `hw_regress.sh` 10/10 on one loader bitstream (WNS +0.376 ns); reload test and read-back
+  verify pass; baked bitstreams (`bit-baked`/`run-baked`) still work.
+- Sim: `sim/regress.sh` and `JTAG=1 sim/regress.sh` 10/10 with identical cycle counts; unit 13 pass
+  + 4 XFAIL (new bench `jtag_mem`); core still identical to miriv.
+- Two problems found on the board, neither visible in simulation:
+  - Vivado's hardware manager scans the USER registers itself; this overwrote DMEM words 0..3.
+    Fixed with a key in the address scan (unarmed scans do nothing).
+  - `make run` lost the first UART bytes now and then (race between "CPU held" marker and the
+    capture). Fixed with an acknowledge file.
+- This also removes the old limitation that a reset did not restore `.data`/`.bss`: a reload does.
+  btnC alone still restarts on the modified memory.
+
 ## 2026-11-12: goal 1 re-verified from scratch; goals restructured
 - Clean rebuild of all software with /opt/riscv, all 10 bitstreams rebuilt (WNS +0.633 ns each).
 - sim/regress.sh 10/10 (cycle counts unchanged), sim/unit/run.sh 12 pass + 4 XFAIL,

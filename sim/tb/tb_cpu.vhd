@@ -6,6 +6,10 @@
 --   * stops after MAX_CYCLES, or once no UART write has happened for
 --     IDLE_CYCLES cycles after the first one (0 disables this)
 --   * reports the cycle of the last UART data write, as a timing baseline
+--   * LOAD_VIA_JTAG: the memories start empty and the program is loaded through
+--     the JTAG loader, with the sequence of fpga/basys3/load.tcl (hold, [zero
+--     DMEM], DMEM, IMEM, read back, run). Cycles are counted from the release
+--     of the core's reset, so the statistics equal those of the preloaded run.
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
@@ -13,6 +17,7 @@ use std.env.all;
 use std.textio.all;
 
 use work.mem_pkg.all;
+use work.jtag_bfm_pkg.all;
 
 entity tb_cpu is
     generic (
@@ -24,7 +29,9 @@ entity tb_cpu is
         EXT_IRQ_AT  : natural := 0;    -- >0: pulse ext_irq for one cycle at this cycle
         -- true: synthesizable UART (as on hardware) + bit-level RX decoder writing output.txt;
         -- false: miriv's sim UART (file writer, never busy). Cycle counts differ between the two.
-        REAL_UART   : boolean := false
+        REAL_UART   : boolean := false;
+        LOAD_VIA_JTAG : boolean := false;
+        JTAG_ZERO     : boolean := false   -- also clear all of DMEM first (it starts cleared in sim)
     );
 end entity;
 
@@ -34,6 +41,7 @@ architecture bench of tb_cpu is
 
     signal clk   : std_logic := '0';
     signal res_n : std_logic := '0';
+    signal core_res_n : std_logic;
     signal done  : boolean := false;
 
     signal tim_irq, ext_irq : std_logic := '0';
@@ -42,18 +50,27 @@ architecture bench of tb_cpu is
     signal mem_i_out, mem_d_out : mem_out_type;
 
     signal cycle : natural := 0;
+    signal load_cycles : natural := 0;
     signal tx    : std_logic;
 
     constant CLK_FREQ : natural := 75000000;  -- devices view (sets UART divisor)
     constant BAUD     : natural := 115200;
     constant BIT_TIME : time    := (CLK_FREQ / BAUD) * CLK_PERIOD;
 
+    function sel_file(preload : boolean; name : string) return string is
+    begin
+        if preload then return name; else return ""; end if;
+    end function;
+
+    signal jtag : jtag_bfm_type := JTAG_BFM_IDLE;
+    signal jtag_tdo_adr, jtag_tdo_dta : std_logic;
+
 begin
 
     dut : entity work.core
     port map (
         clk     => clk,
-        res_n   => res_n,
+        res_n   => core_res_n,
         ext_irq => ext_irq,
         tim_irq => tim_irq,
 
@@ -66,18 +83,32 @@ begin
 
     devices_inst : entity work.devices
     generic map (
-        IMEM_FILE   => IMEM,
-        DMEM_FILE   => DMEM,
+        IMEM_FILE   => sel_file(not LOAD_VIA_JTAG, IMEM),
+        DMEM_FILE   => sel_file(not LOAD_VIA_JTAG, DMEM),
         IMEM_DELAY  => 0,
         DMEM_DELAY  => 0,
         BAUD        => BAUD,
         CLK_FREQ    => CLK_FREQ,
         TICK_CYCLES => TICK_CYCLES,
-        UART_SIM    => not REAL_UART
+        UART_SIM    => not REAL_UART,
+        JTAG_LOADER => LOAD_VIA_JTAG
     )
     port map (
         clk     => clk,
         res_n   => res_n,
+        sys_res_n => core_res_n,
+
+        jtag_tck     => jtag.tck,
+        jtag_tdi     => jtag.tdi,
+        jtag_capture => jtag.capture,
+        jtag_shift   => jtag.shift,
+        jtag_update  => jtag.update,
+        jtag_sel_adr => jtag.sel_adr,
+        jtag_sel_wr  => jtag.sel_wr,
+        jtag_sel_rd  => jtag.sel_rd,
+        jtag_tdo_adr => jtag_tdo_adr,
+        jtag_tdo_dta => jtag_tdo_dta,
+
         tim_irq => tim_irq,
         rx      => '1',
         tx      => tx,
@@ -108,6 +139,69 @@ begin
         wait;
     end process;
 
+    gen_load : if LOAD_VIA_JTAG generate
+        load : process
+            constant CHUNK : natural := 256;
+            variable img, rb : jtag_word_array(0 to 4095);
+            variable n : natural;
+
+            procedure download(base : std_logic_vector(13 downto 0); count : natural) is
+                variable i, c : natural := 0;
+            begin
+                jtag_set_adr(jtag, jtag_tdo_adr, base);
+                while i < count loop
+                    c := minimum(CHUNK, count - i);
+                    jtag_write(jtag, jtag_tdo_dta, img(i to i + c - 1));
+                    i := i + c;
+                end loop;
+            end procedure;
+
+            procedure verify(base : std_logic_vector(13 downto 0); count : natural; what : string) is
+                variable i, c : natural := 0;
+            begin
+                jtag_set_adr(jtag, jtag_tdo_adr, base);
+                while i < count loop
+                    c := minimum(CHUNK, count - i);
+                    jtag_read(jtag, jtag_tdo_dta, rb(i to i + c - 1));
+                    i := i + c;
+                end loop;
+                for k in 0 to count - 1 loop
+                    assert rb(k) = img(k)
+                        report "jtag load: " & what & " read-back mismatch at word " & integer'image(k)
+                        severity failure;
+                end loop;
+            end procedure;
+
+            procedure load_file(name : string; base : std_logic_vector(13 downto 0); what : string) is
+                file f : text open read_mode is name;
+                variable l : line;
+            begin
+                n := 0;
+                while not endfile(f) loop
+                    assert n < 4096 report "jtag load: " & what & " is larger than 4096 words" severity failure;
+                    readline(f, l);
+                    hread(l, img(n));
+                    n := n + 1;
+                end loop;
+                download(base, n);
+                verify(base, n, what);
+            end procedure;
+        begin
+            wait until res_n = '1';
+            wait for 3 * CLK_PERIOD;
+            jtag_write_ctrl(jtag, jtag_tdo_adr, jtag_tdo_dta, x"00000000");
+            if JTAG_ZERO then
+                img := (others => (others => '0'));
+                download(JTAG_ADR_DMEM, 4096);
+            end if;
+            load_file(DMEM, JTAG_ADR_DMEM, "dmem");
+            load_file(IMEM, JTAG_ADR_IMEM, "imem");
+            jtag_write_ctrl(jtag, jtag_tdo_adr, jtag_tdo_dta, x"00000001");
+            report "striv-sim: program loaded over JTAG at cycle " & integer'image(load_cycles);
+            wait;
+        end process;
+    end generate;
+
     -- bit-level 8N1 receiver for the synthesizable UART (same file format as serial_port_sim)
     gen_rx : if REAL_UART generate
         uart_rx : process
@@ -115,7 +209,7 @@ begin
             variable l : line;
             variable b : std_logic_vector(7 downto 0);
         begin
-            wait until res_n = '1';
+            wait until core_res_n = '1';
             loop
                 wait until tx = '0';            -- start bit
                 wait for BIT_TIME / 2;
@@ -143,9 +237,15 @@ begin
         variable n_uart    : natural := 0;
     begin
         if rising_edge(clk) then
-            cycle <= cycle + 1;
+            if LOAD_VIA_JTAG and core_res_n = '0' then
+                -- as in the preloaded run, where the first edge out of reset sees cycle = 1
+                load_cycles <= load_cycles + 1;
+                cycle <= 1;
+            else
+                cycle <= cycle + 1;
+            end if;
             -- UART data register: word address 0x3FFF (byte address -4)
-            if res_n = '1' and mem_d_out.wr = '1'
+            if core_res_n = '1' and mem_d_out.wr = '1'
                and mem_d_out.address(ADDR_WIDTH-1 downto ADDR_WIDTH-2) = "11"
                and mem_d_out.address(0) = '1' then
                 last_uart := cycle;

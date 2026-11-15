@@ -6,6 +6,7 @@
 #   make regress                                   run all programs in regress.list against golden/
 #
 # Options: MAX_CYCLES=n IDLE_CYCLES=n TICK_CYCLES=n WAVE=1 (writes build/wave.ghw)
+#          JTAG=1 (load the program through the JTAG loader; JTAG_ZERO=1 also clears DMEM first)
 #          REAL_UART=1 (synthesizable UART + bit-level RX decoder instead of the sim UART)
 
 ROOT       := $(abspath ..)
@@ -39,6 +40,12 @@ RUNFLAGS += -gDMEM=$(abspath $(DMEM))
 endif
 ifdef REAL_UART
 RUNFLAGS += -gREAL_UART=true
+endif
+ifdef JTAG
+RUNFLAGS += -gLOAD_VIA_JTAG=true
+endif
+ifdef JTAG_ZERO
+RUNFLAGS += -gJTAG_ZERO=true
 endif
 ifdef WAVE
 RUNFLAGS += --wave=$(BUILD)/wave.ghw

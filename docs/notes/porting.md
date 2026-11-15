@@ -5,9 +5,9 @@
 |-------|-------|--------|
 | `vhdl/**` | `rtl/core/**` | none (byte-identical, `*.bak` dropped) |
 | `quartus/top.vhd`, `pll_altera.vhd` | `fpga/basys3/top_basys3.vhd` | MMCME2_BASE 100->75 MHz (VCO 900 MHz /12); reset sync (btnC or !locked); btnU -> ext_irq through `sync`; LEDs |
-| `bootloader.qxp` (netlist), `bootloader/{top,devices}.vhd` | `rtl/soc/devices.vhd` | merged sim/hw devices; no JTAG; generics `MEM_ADR_WIDTH`, `TICK_CYCLES`, `UART_SIM`; rx/tx ports |
+| `bootloader.qxp` (netlist), `bootloader/{top,devices}.vhd` | `rtl/soc/devices.vhd` | merged sim/hw devices; JTAG loader optional (`JTAG_LOADER`); generics `MEM_ADR_WIDTH`, `TICK_CYCLES`, `UART_SIM`; rx/tx ports |
 | `bootloader/ram.vhd` (altsyncram), `bootloader_sim/src/ram.vhd` | `rtl/soc/ram.vhd` | one model for sim and synth; BRAM inference (byte-write template); textio init. Read register no longer reset to 'X' |
-| `bootloader/jtag*.vhd`, `memory.vhd`, `bootloader.tcl` | dropped | programs come from BRAM init at synthesis. `cpu_reset_n` (formerly JTAG ctrl reg bit 0) is now the top-level reset |
+| `bootloader/jtag*.vhd`, `memory.vhd`, `bootloader.tcl` | `rtl/soc/jtag_mem.vhd`, `devices.vhd`/`ram.vhd` (second port), `fpga/basys3/load.tcl` | same protocol and address map on three BSCANE2 user registers; see `jtag-loader.md` for the differences (bit counting, key). `cpu_reset_n` is control bit 0 again, as `sys_res_n` |
 | `bootloader/serial_port/fifo_1c1r1w.vhd` (scfifo) | `rtl/soc/fifo_1c1r1w.vhd` | inferred; legacy (non-showahead) read timing, over/underflow protection, as configured in miriv |
 | `bootloader/serial_port/*`, `serial_port_wrapper.vhd`, `sync.vhd`, `delay.vhd` | `rtl/soc/` | wrapper gains generic `SIM` (selects `serial_port_sim`) |
 | `bootloader_sim/src/serial_port.vhd` | `rtl/soc/serial_port_sim.vhd` | entity renamed `serial_port_sim` |

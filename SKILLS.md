@@ -17,18 +17,20 @@ Use another toolchain with `make RISCV_PREFIX=/path/to/riscv32-unknown-elf- ...`
 
 ## S2 Simulate one program (GHDL)
 ```
-make -C sim run PROG=c/helloworld [MAX_CYCLES=n] [IDLE_CYCLES=n] [WAVE=1]
+make -C sim run PROG=c/helloworld [MAX_CYCLES=n] [IDLE_CYCLES=n] [WAVE=1] [JTAG=1]
 ```
 This prints the UART output (`sim/build/output.txt`) and a line
 `striv-sim: cycles=.. uart_bytes=.. last_uart_cycle=..`. `WAVE=1` writes
 `sim/build/wave.ghw` (view it with gtkwave). Only complete lines reach output.txt:
-the sim UART writes a line when it sees '\n'.
+the sim UART writes a line when it sees '\n'. `JTAG=1` loads the program through the JTAG
+loader model instead of preloading the memories (slower; cycle counts are the same).
 
 ## S3 Program regression
 ```
 sim/regress.sh                 # everything in sim/regress.list
 sim/regress.sh c/md5           # selected programs
 UPDATE=1 sim/regress.sh c/x    # create/refresh golden; ALWAYS review the diff with git diff
+JTAG=1 sim/regress.sh          # the same list, loaded through the JTAG loader (same goldens and cycle counts)
 ```
 `sim/regress.list` columns: `prog max_cycles idle_cycles`. A golden file is only
 trusted once its content has been checked independently (self-checking
@@ -50,31 +52,63 @@ as documented deviations (`docs/notes/core-deviations.md`).
 
 ## S6 Build a bitstream
 ```
-make -C fpga/basys3 bit PROG=c/helloworld [CLK_FREQ=75000000]
+make -C fpga/basys3 loader-bit [CLK_FREQ=75000000]     # the normal one: empty memories + JTAG loader
+make -C fpga/basys3 bit-baked PROG=c/helloworld        # program baked in (BRAM init), starts at configuration
 ```
-Takes about 3-5 minutes. The output ends with `STRIV:` lines: WNS/WHS, latches (the
+The loader bitstream is needed once, and again after RTL changes. Takes about 3-5 minutes. The output ends with `STRIV:` lines: WNS/WHS, latches (the
 known miriv ALU latches are allowed), critical warnings, BRAM count. A non-zero exit
 means timing failed, a new latch appeared, or there was a critical warning. Reports are in
-`fpga/basys3/build/<PROG>/` (`timing_summary.rpt`, `utilization*.rpt`, `vivado.log`).
-Changing the program means re-synthesizing (BRAM init is a generic).
+`fpga/basys3/build/loader/` or `build/<PROG>/` (`timing_summary.rpt`, `utilization*.rpt`, `vivado.log`).
 
 ## S7 Run on the board
 ```
 make -C fpga/basys3 run PROG=c/helloworld [TIMEOUT=40] [IDLE=8]
 ```
-This starts `scripts/uart_capture.py` on `/dev/ttyUSB1`, programs the FPGA over JTAG,
-captures the output into `build/<PROG>/uart.txt` and compares it with
-`sim/golden/<PROG>.hw.txt` if that exists, otherwise `sim/golden/<PROG>.txt`
-(substring match; the capture starts before programming). Press btnC to reset and rerun the program; `make -C fpga/basys3 uart` just watches.
+This starts `scripts/uart_capture.py` on `/dev/ttyUSB1`, loads the program over JTAG into the
+loader bitstream (programming that first when the FPGA doesn't hold it), captures the output
+into `build/<PROG>/uart.txt` and compares it with `sim/golden/<PROG>.hw.txt` if that exists,
+otherwise `sim/golden/<PROG>.txt` (substring match). About 13 s plus the program's run time.
+```
+make -C fpga/basys3 load PROG=c/helloworld [LOADFLAGS="--verify"]   # load and start, no capture
+make -C fpga/basys3 run-baked PROG=c/helloworld                    # old flow: one bitstream per program
+vivado -mode batch -notrace -source fpga/basys3/peek.tcl -tclargs <hex word adr> [n]   # read memory while running
+```
+`LOADFLAGS`: `--verify` (read back), `--no-zero` (keep the rest of DMEM), `--hold` (don't start).
+**Check:** the `STRIV: loaded ...` line and `golden ...: MATCH`. Protocol and gotchas: `docs/notes/jtag-loader.md`.
+Press btnC to restart the program (on the memory as it is now); `make -C fpga/basys3 uart` just watches.
 If ttyUSB1 is missing: replug the board, or check `ls /dev/serial/by-id/`.
+
+## S7c Interactive: keep a terminal open, load programs next to it
+The workflow from miriv: one terminal stays connected to the UART, programs are loaded from another.
+```
+# terminal 1: UART, 115200 8N1, no flow control (leave it open)
+minicom -D /dev/ttyUSB1 -b 115200
+# terminal 2: load as often as you like; each load restarts the CPU from a clean state
+make -C fpga/basys3 load PROG=c/helloworld
+```
+- `/dev/ttyUSB1` can change when other USB serial devices are plugged in; the stable name is
+  `/dev/serial/by-id/usb-Digilent_Digilent_USB_Device_210183B462A3-if01-port0`.
+- Flow control must be off: the board has no RTS/CTS, and with hardware flow control on minicom
+  does not send what you type. Either `Ctrl-A O` > "Serial port setup" > F (Hardware Flow
+  Control: No) and "Save setup as dfl", or run `minicom -s` once and do the same.
+- The programs end lines with `\r\n` or with `\n` only. If the output staircases, switch on
+  "add carriage return" with `Ctrl-A U`. `Ctrl-A C` clears the screen, `Ctrl-A L` logs to a
+  file, `Ctrl-A X` exits.
+- Use `make load` here, **not** `make run` or `hw_regress.sh`: those open the port themselves, and
+  two readers on one tty each get part of the bytes. Close minicom before running them.
+- `ttyUSB0` is the JTAG side of the same chip; don't open it.
+- btnC restarts the loaded program without reloading it (on the memory as it is now).
+- Not tested here: minicom is not installed on the development machine at the time of writing
+  (the UART settings are the ones `scripts/uart_capture.py` uses). `picocom -b 115200 /dev/ttyUSB1`
+  or `screen /dev/ttyUSB1 115200` work the same way.
 
 ## S7b Hardware regression
 ```
 fpga/basys3/hw_regress.sh [prog...]
 ```
-Builds (cached per program), programs and checks every program that has a board golden.
-Takes about 2 minutes per program once bitstreams exist, about 5 minutes per program to build one
-(several Vivado builds run fine in parallel: 16 cores, 30 GB).
+Loads and checks every program that has a board golden, all on the one loader bitstream.
+About 4 minutes for the ten programs. `BAKED=1` uses one bitstream per program instead
+(about 5 minutes of Vivado each; several builds run fine in parallel: 16 cores, 30 GB).
 
 ## S8 Open in the Vivado GUI
 ```
@@ -88,4 +122,5 @@ The project is generated from the same source lists, so it is never the source o
 3. Add a line to `sim/regress.list`, run `UPDATE=1 sim/regress.sh <prog>`, and
    verify the golden content independently before committing it. For deterministic C programs
    `sw/c/host/run_host.sh <prog>` gives an independent reference (native host build).
-4. Optionally add `sim/golden/<prog>.hw.txt` for the full hardware output.
+4. Optionally add `sim/golden/<prog>.hw.txt` for the full hardware output
+   (`make -C fpga/basys3 run PROG=<prog>` writes `build/<prog>/uart.txt`).

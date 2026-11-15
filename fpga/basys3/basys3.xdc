@@ -24,6 +24,14 @@ set_property -dict { PACKAGE_PIN V19 IOSTANDARD LVCMOS33 } [get_ports {led[3]}]
 set_false_path -from [get_ports {btnC btnU RsRx}]
 set_false_path -to   [get_ports {RsTx led[*]}]
 
+## JTAG loader: TCK comes from the FPGA's TAP (BSCANE2). The cable runs at
+## 15 MHz at most. The loader logic and the second RAM ports are in this clock
+## domain; the only signal that crosses into the CPU clock domain is the run
+## bit, through a two-stage synchronizer (rtl/soc/devices.vhd).
+create_clock -name jtag_tck -period 66.667 [get_pins bscan_adr/TCK]
+set_clock_groups -asynchronous -group [get_clocks jtag_tck] \
+    -group [get_clocks -include_generated_clocks clk100]
+
 ## Bitstream / configuration
 set_property CONFIG_VOLTAGE 3.3 [current_design]
 set_property CFGBVS VCCO [current_design]

@@ -3,6 +3,7 @@
 #
 #   sim/regress.sh                 all entries in sim/regress.list
 #   sim/regress.sh c/helloworld    only the named programs
+#   JTAG=1 sim/regress.sh ...      load each program through the JTAG loader (same goldens and cycle counts)
 #   UPDATE=1 sim/regress.sh ...    (re)write golden files from the current output (review the diff!)
 #
 # For each program: run tb_cpu, compare output.txt with sim/golden/<prog>.txt,
@@ -15,6 +16,9 @@ FLAGS=(--std=08 --workdir="$BUILD" -frelaxed)
 
 make -s -C "$HERE" compile >/dev/null || exit 1
 
+extra=()
+[ -n "${JTAG:-}" ] && extra+=(-gLOAD_VIA_JTAG=true)
+
 sel=("$@")
 pass=0; fail=0; failed=()
 while read -r prog max idle rest; do
@@ -24,10 +28,10 @@ while read -r prog max idle rest; do
     if [ ! -f "$imem" ] || [ ! -f "$dmem" ]; then
         echo "FAIL  $prog (missing $imem / $dmem; build sw first)"; fail=$((fail+1)); failed+=("$prog"); continue
     fi
-    rdir="$BUILD/run/$prog"; mkdir -p "$rdir"
+    rdir="$BUILD/run${JTAG:+-jtag}/$prog"; mkdir -p "$rdir"
     ( cd "$rdir" && rm -f output.txt && ghdl -r "${FLAGS[@]}" tb_cpu \
-        -gIMEM="$imem" -gDMEM="$dmem" -gMAX_CYCLES="$max" -gIDLE_CYCLES="$idle" ) > "$rdir/sim.log" 2>&1
-    stats=$(grep -o 'striv-sim: .*' "$rdir/sim.log" | sed 's/striv-sim: //')
+        -gIMEM="$imem" -gDMEM="$dmem" -gMAX_CYCLES="$max" -gIDLE_CYCLES="$idle" "${extra[@]}" ) > "$rdir/sim.log" 2>&1
+    stats=$(grep -o 'striv-sim: cycles=.*' "$rdir/sim.log" | sed 's/striv-sim: //')
     gold="$HERE/golden/$prog.txt"
     if [ -n "${UPDATE:-}" ]; then
         mkdir -p "$(dirname "$gold")"; cp "$rdir/output.txt" "$gold"

@@ -8,4 +8,5 @@ rtl/soc/serial_port_wrapper.vhd
 rtl/soc/delay.vhd
 rtl/soc/counter.vhd
 rtl/soc/ram.vhd
+rtl/soc/jtag_mem.vhd
 rtl/soc/devices.vhd

@@ -12,6 +12,12 @@
 --   * Writes and reads share one clocked process (Vivado byte-write template).
 --     It is read-first; the CPU never reads and writes one port in the same cycle.
 --
+-- EXT_PORT (striv, JTAG loader): adds a second, independent port on ext_clk,
+-- making this a true dual-port block RAM as miriv's altsyncram was
+-- (miriv/bootloader/memory.vhd). The CPU port behaves exactly as without it.
+-- The second port needs the shared-variable template; EXT_PORT = false keeps
+-- the original single-port description.
+--
 -- MEM_FILE: one 32-bit hex word per line, in memory byte order (the output
 -- of sw/*/hex2mif.pl). It is read with textio at elaboration time. Vivado
 -- synthesis supports this as well; pass an absolute path.
@@ -26,7 +32,8 @@ use work.mem_pkg.all;
 entity ram is
     generic (
         MEM_ADR_WIDTH : natural := 12;
-        MEM_FILE      : string  := ""
+        MEM_FILE      : string  := "";
+        EXT_PORT      : boolean := false
     );
     port (
         clk      : in std_logic;
@@ -34,7 +41,14 @@ entity ram is
 
         -- data interface
         mem_in   : out mem_in_type;
-        mem_out  : in  mem_out_type
+        mem_out  : in  mem_out_type;
+
+        -- second port (EXT_PORT only): whole-word writes, registered read
+        ext_clk    : in  std_logic := '0';
+        ext_adr    : in  std_logic_vector(MEM_ADR_WIDTH-1 downto 0) := (others => '0');
+        ext_wr     : in  std_logic := '0';
+        ext_wrdata : in  mem_data_type := (others => '0');
+        ext_rddata : out mem_data_type
     );
 end entity;
 
@@ -66,7 +80,6 @@ architecture rtl of ram is
         end if;
     end function;
 
-    signal mem   : ram_type := init_ram(MEM_FILE);
     signal latch : mem_data_type;
     signal addr  : unsigned(MEM_ADR_WIDTH-1 downto 0);
     signal we    : mem_byteena_type;
@@ -79,17 +92,51 @@ begin
     mem_in.rddata <= latch;
     mem_in.busy   <= '0'; -- this ram supplies data in the next cycle
 
-    access_p : process(clk)
+    single_port : if not EXT_PORT generate
+        signal mem : ram_type := init_ram(MEM_FILE);
     begin
-        if rising_edge(clk) then
-            for b in 0 to BYTEEN_WIDTH-1 loop
-                if we(b) = '1' then
-                    mem(to_integer(addr))((b+1)*BYTE_WIDTH-1 downto b*BYTE_WIDTH)
-                        <= mem_out.wrdata((b+1)*BYTE_WIDTH-1 downto b*BYTE_WIDTH);
+        ext_rddata <= (others => '0');
+
+        access_p : process(clk)
+        begin
+            if rising_edge(clk) then
+                for b in 0 to BYTEEN_WIDTH-1 loop
+                    if we(b) = '1' then
+                        mem(to_integer(addr))((b+1)*BYTE_WIDTH-1 downto b*BYTE_WIDTH)
+                            <= mem_out.wrdata((b+1)*BYTE_WIDTH-1 downto b*BYTE_WIDTH);
+                    end if;
+                end loop;
+                latch <= mem(to_integer(addr));
+            end if;
+        end process;
+    end generate;
+
+    dual_port : if EXT_PORT generate
+        shared variable mem : ram_type := init_ram(MEM_FILE);
+    begin
+        -- CPU port: read-first, as above (read before the variable is written)
+        access_p : process(clk)
+        begin
+            if rising_edge(clk) then
+                latch <= mem(to_integer(addr));
+                for b in 0 to BYTEEN_WIDTH-1 loop
+                    if we(b) = '1' then
+                        mem(to_integer(addr))((b+1)*BYTE_WIDTH-1 downto b*BYTE_WIDTH)
+                            := mem_out.wrdata((b+1)*BYTE_WIDTH-1 downto b*BYTE_WIDTH);
+                    end if;
+                end loop;
+            end if;
+        end process;
+
+        ext_p : process(ext_clk)
+        begin
+            if rising_edge(ext_clk) then
+                ext_rddata <= mem(to_integer(unsigned(ext_adr)));
+                if ext_wr = '1' then
+                    mem(to_integer(unsigned(ext_adr))) := ext_wrdata;
                 end if;
-            end loop;
-            latch <= mem(to_integer(addr));
-        end if;
-    end process;
+            end if;
+        end process;
+    end generate;
 
 end architecture;
