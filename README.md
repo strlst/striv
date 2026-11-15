@@ -2,10 +2,17 @@
 
 A 32-bit RISC-V processor in VHDL, running on a Digilent Basys 3 FPGA board.
 
-striv is the revival of **miriv**, a processor I wrote as my bachelor project. miriv
-targeted Altera Cyclone IV boards (DE2-115, DE0-Nano) with Quartus and ModelSim. This
-repository ports it to a Xilinx Artix-7 (Basys 3, XC7A35T) with Vivado, and replaces the
-simulation flow with the open-source GHDL.
+striv is the revival of **miriv**, a processor that started in an undergraduate lab course
+at TU Wien. The course framework, a skeleton of the processor together with the Altera
+environment around it, was prepared by the
+[Embedded Computing Systems group](https://informatics.tuwien.ac.at/orgs/e191-02/) (E191-02).
+Within that framework I implemented the RV32I CPU, and later extended it to RV32IM + Zicsr
+with traps, interrupts and a FreeRTOS port as my bachelor thesis project.
+
+miriv targeted Altera Cyclone IV boards (DE2-115, DE0-Nano) with Quartus and ModelSim.
+striv moves the processor to a Xilinx Artix-7 (Basys 3, XC7A35T) with Vivado. The Altera
+framework is replaced by a new one written for this project, and simulation runs on the
+open-source GHDL.
 
 | | |
 |---|---|
@@ -92,14 +99,13 @@ and these files are what keeps that work consistent from one session to the next
 | `docs/notes/unit-tests.md` | State of the unit benches taken over from miriv |
 | `docs/notes/miriv-bugs.md` | Suspected bugs in the original design, with evidence |
 
-## Origin and third-party code
+## Origin and credits
 
-The core, the SoC devices and most test programs come from the miriv bachelor project.
-The original Altera sources and the thesis are not part of this repository. Some files
-have other origins and keep their own notices:
+The original Altera framework and the thesis are not part of this repository.
+
+Third-party code keeps its own notices:
 
 - `sw/freertos/source/`: FreeRTOS kernel V10.4.6 (MIT licence), with a port for this processor.
 - `sw/c/md5*`: MD5 implementation by L. Peter Deutsch (Aladdin Enterprises, zlib-style licence).
 - `sw/c/multiply*`, `towers.c`, `sort.c`, `matmul.c`: based on or inspired by the
   [riscv-tests](https://github.com/riscv-software-src/riscv-tests) benchmarks.
-- `rtl/soc/sync.vhd`: synchronizer from TU Wien, ECS group.
