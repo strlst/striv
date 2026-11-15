@@ -67,11 +67,12 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - [x] **Loader session** (`fpga/basys3/striv-session`, `server.tcl`): Vivado stays open, a load takes about
       0.1 s (first one about 10 s); `hw_regress.sh` 10/10 in 1.5 min. **Goal 3 reached.**
 - [x] **riscv-tests** (`docs/notes/riscv-tests.md`): upstream rv32ui, rv32um, rv32mi as a pinned submodule with a striv
-      environment; 59 pass, 6 expected failures (2 allowed by the spec, 4 core bugs B7-B10), identical in
+      environment; 60 pass, 5 expected failures (2 allowed by the spec, 3 core bugs B8-B10; B7 fixed), identical in
       `sim/riscv_tests.sh`, with `JTAG=1`, and on the board (`fpga/basys3/hw_riscv_tests.sh`). Goal 4 stays open until B7-B10 are fixed.
 - Open (miriv-bugs.md): B1 ALU latch, B2 timer off-by-one, B5 putnumberhex overflow, B6 FreeRTOS demo stacks,
-  B7 mscratch not writable, B8 slli shamt[5] legal, B9 no misaligned-fetch exception, B10 ecall lost after ebreak.
-- Next: fix B7 (mscratch), then B8, B9, B10, each as its own reviewed change (`docs/notes/core-deviations.md`). Fixing the logged bugs happens as
+  B8 slli shamt[5] legal, B9 no misaligned-fetch exception, B10 ecall lost after ebreak.
+- Core deviations from miriv so far: D1 mscratch read/write (`docs/notes/core-deviations.md`).
+- Next: fix B8, then B9, B10 (B7 is done), each as its own reviewed change (`docs/notes/core-deviations.md`). Fixing the logged bugs happens as
   documented deviations, when the owner asks.
 
 ## Layout
@@ -86,7 +87,7 @@ fpga/basys3/     top_basys3.vhd, basys3.xdc, build.tcl, program.tcl, project.tcl
 sw/              asm/, c/, freertos/ (from miriv/software), toolchain.mk, c/host/ (host reference builds),
                  riscv-tests/ (Makefile, env/, upstream/ = git submodule; clone with --recursive)
 scripts/         uart_capture.py, format_vhdl.sh + vhdl_tokens.py (code style)
-docs/notes/      memory files: status, toolchain, hardware, porting, jtag-loader, miriv-bugs, unit-tests, code-style, riscv-tests
+docs/notes/      memory files: status, toolchain, hardware, porting, jtag-loader, miriv-bugs, unit-tests, code-style, riscv-tests, core-deviations
 README.md        public introduction: origin, quick start, layout, guide to the documentation (keep in step with this file)
 ```
 
@@ -103,7 +104,7 @@ README.md        public introduction: origin, quick start, layout, guide to the 
 - JTAG loader: host address 0x0000 = DMEM, 0x1000 = IMEM, 0x3FFF = control (bit 0 = run). The address
   scan must carry the key (0x2A5C3 << 14); Vivado scans the USER registers on its own, and without
   the key those scans corrupted memory. End host scripts with disarm + BYPASS.
-- `mscratch` and `mtval` are not writable in the core (B7): do not rely on them in new software.
+- `mtval` is read-only zero (allowed by the spec; striv never sets it).
 - Vivado flags a latch in `alu.vhd` (miriv bug B1). `build.tcl` allows it and fails on any other latch.
 
 ## How to run (details in SKILLS.md)

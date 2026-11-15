@@ -27,18 +27,19 @@ open-source GHDL.
 ## Where it stands
 
 The port follows one rule: reproduce miriv exactly first, improve afterwards. The core in
-`rtl/core` is still the original code, only reformatted; everything Altera-specific around it
-(memories, FIFO, PLL, JTAG access) was rewritten portably or for Xilinx.
+`rtl/core` is the original code, reformatted, plus a short list of documented fixes
+(`docs/notes/core-deviations.md`); everything Altera-specific around it (memories, FIFO, PLL,
+JTAG access) was rewritten portably or for Xilinx.
 
 - **Runs on the board.** Ten test programs, including a preemptive FreeRTOS demo, pass on
   real hardware and produce the same output in simulation.
 - **Programs load over JTAG.** One fixed bitstream; a new program is written into the
   memories over the board's own USB cable in about 0.1 s, without re-synthesis.
-- **Passes the upstream ISA tests.** 59 of the 65 applicable
+- **Passes the upstream ISA tests.** 60 of the 65 applicable
   [riscv-tests](https://github.com/riscv-software-src/riscv-tests) (rv32ui, rv32um, rv32mi) pass
-  in simulation and on the board; the other six are understood and listed
+  in simulation and on the board; the other five are understood and listed
   (`docs/notes/riscv-tests.md`).
-- **Next:** fix the four core gaps those tests found, then CI and a look at whether Linux is
+- **Next:** fix the remaining three core gaps those tests found, then CI and a look at whether Linux is
   feasible on this board. Bugs found in the original are logged, not yet fixed
   (`docs/notes/miriv-bugs.md`).
 
@@ -105,6 +106,7 @@ and these files are what keeps that work consistent from one session to the next
 | `docs/notes/code-style.md` | The VHDL code style and the script that applies it |
 | `docs/notes/riscv-tests.md` | The upstream riscv-tests on striv: environment, results, expected failures |
 | `docs/notes/unit-tests.md` | State of the unit benches taken over from miriv |
+| `docs/notes/core-deviations.md` | Every code change to the core since miriv, with diff and verification |
 | `docs/notes/miriv-bugs.md` | Suspected bugs in the original design, with evidence |
 
 ## Origin and credits

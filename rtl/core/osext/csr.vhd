@@ -409,7 +409,9 @@ begin
         when MEDELEG_ADR => null;
         when MIDELEG_ADR => null;
         when MCOUNTEREN_ADR => null;
-        when MSCRATCH_ADR => null;
+        when MSCRATCH_ADR =>
+          readdata <= read_csr(mscratch.reg, csrread);
+          mscratch.regnext <= write_csr(op, mscratch.reg, writedata, csrwrite);
         when MTVAL_ADR => null;
         when MTINST_ADR => null;
         when MTVAL2_ADR => null;

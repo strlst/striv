@@ -1,5 +1,23 @@
 # Status log (newest first)
 
+## 2026-11-15 (night): B7 fixed, mscratch is a read/write register (core deviation D1)
+- `rtl/core/osext/csr.vhd`: the `MSCRATCH_ADR` branch reads and writes `mscratch` like `mtvec` (2 statements
+  in place of `null`). Planned and approved by the owner first. Diff and scope: `core-deviations.md` D1.
+- riscv-tests: `rv32mi-csr` passes. Now 60 passed, 5 expected failures, 0 unexpected, in `sim/riscv_tests.sh`
+  and on the board (`hw_riscv_tests.sh`).
+- Directed mscratch test (scratch, not in the repo): passes on the fixed core, fails on the previous one.
+- Nothing else moved: `sim/regress.sh` and `JTAG=1 sim/regress.sh` 10/10 with the same cycle counts as before
+  (helloworld 729, md5 64492, sort 4473, multiply 94291, towers 31357, powers 576713, matmul 250065,
+  primesieve 88657, send_uart 32, FreeRTOS 104555); unit benches 13 pass + 4 XFAIL; `hw_regress.sh` 10/10.
+- Loader bitstream: WNS +0.539 ns, WHS +0.066 ns, 32 known latches, 0 critical warnings, 8 BRAM.
+  2508 LUT (+24), 1364 FF (+100). The 100 are the 32 mscratch bits plus 68 `_replica` copies that Vivado's
+  physical optimisation made of the existing `muldiv2` operand registers `A_reg`/`B_reg` (checked by listing
+  the registers of both routed checkpoints; a baseline built from the commit before reproduces 2484 / 1264).
+- Seen on the side, with and without the fix: an `ecall` whose `mtvec` points right behind it, followed by a
+  second `ecall` without `mret`, hangs. Added to B10 as possibly related.
+- Gotcha: `( a ) & ( b ) & ( c ) & wait` as one background command ran only the first job here. Start
+  parallel jobs as separate background commands.
+
 ## 2026-11-15 (night): goal 4, upstream riscv-tests run in sim and on the board
 - `sw/riscv-tests`: upstream as a git submodule pinned to 3df703c, striv environment (`env/riscv_test.h`,
   `link.ld`: machine mode only, result on the UART), Makefile building 65 tests (rv32ui 41, rv32um 8, rv32mi 16;
