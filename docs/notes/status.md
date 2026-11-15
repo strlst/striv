@@ -1,5 +1,18 @@
 # Status log (newest first)
 
+## 2026-11-15 (night): goal 4, upstream riscv-tests run in sim and on the board
+- `sw/riscv-tests`: upstream as a git submodule pinned to 3df703c, striv environment (`env/riscv_test.h`,
+  `link.ld`: machine mode only, result on the UART), Makefile building 65 tests (rv32ui 41, rv32um 8, rv32mi 16;
+  `fence_i` not built).
+- `sim/riscv_tests.sh`: 59 passed, 6 expected failures, 0 unexpected (28 s, parallel); the same with `JTAG=1`.
+  `fpga/basys3/hw_riscv_tests.sh` on the board: the same 59 / 6, in 48 s.
+- The six failures were triaged with small experiments: 2 are allowed by the spec (misaligned data access
+  traps; no PMP), 4 are core bugs, logged as B7-B10 in `miriv-bugs.md` (mscratch/mtval not writable, slli
+  shamt[5], no misaligned-fetch exception, ecall lost after ebreak).
+- Owner's decision: goal 4 counts as reached only when B7-B10 are fixed, one at a time, starting with B7;
+  core changes are reviewed strictly by the owner. `fence_i` stays skipped until Zifencei is implemented.
+- `sim/riscv_tests.list` holds the expected failures; an unexpected pass fails the run too.
+
 ## 2026-11-15 (late): board regression on the reformatted design; core identity check retired
 - `fpga/basys3/hw_regress.sh` 10/10 on the loader bitstream built from the reformatted sources
   (minicom closed this time).

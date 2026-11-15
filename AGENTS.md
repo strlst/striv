@@ -20,7 +20,9 @@ XC7A35T-1CPG236C)** with **Vivado 2023.2**, and simulates with **GHDL**.
    bitstream.  (reached: JTAG loader, see Status)
 3. **Faster program loading.** Keep a Vivado session open across loads, so a load costs about as
    much as the JTAG scans instead of about 13 s of Vivado start-up.  (reached, see Status)
-4. Widen verification to the full `riscv-tests` suite.  <- NEXT
+4. Widen verification to the full `riscv-tests` suite.  <- IN PROGRESS: the suite runs; the goal is reached
+   once the four core gaps B7-B10 are fixed, **one at a time**, so that every built test passes
+   (order: B7 first). `fence_i` stays skipped until Zifencei gets implemented some time later.
 5. CI on GitHub where it fits (GHDL sim and sw builds; no Vivado in CI).
 6. Evaluate whether Linux is feasible on striv on a Basys 3.
 7. Maybe move to SystemVerilog once the port is mature.
@@ -28,6 +30,9 @@ XC7A35T-1CPG236C)** with **Vivado 2023.2**, and simulates with **GHDL**.
 Rules from the owner:
 - **Work on one goal at a time.** Combine goals only when there is a real
   opportunity and it adds no needless complexity.
+- **Core changes (VHDL in `rtl/core`) are reviewed strictly by the owner.** Plan each fix first, keep the
+  diff minimal and confined to the feature (no effect on unrelated parts of the core, no drive-by
+  clean-ups), and show the exact diff for review.
 - Aim for **cycle-identical** behaviour with miriv first. Fix bugs and improve
   performance afterwards, as separate, documented changes.
 - **Get the reference running before fixing anything.** Log suspected miriv bugs in
@@ -61,8 +66,12 @@ See `docs/notes/status.md` for the detailed log. Short version:
       without a Vivado build; `hw_regress.sh` 10/10 through it; `JTAG=1 sim/regress.sh` cycle-identical. **Goal 2 reached.**
 - [x] **Loader session** (`fpga/basys3/striv-session`, `server.tcl`): Vivado stays open, a load takes about
       0.1 s (first one about 10 s); `hw_regress.sh` 10/10 in 1.5 min. **Goal 3 reached.**
-- Open (miriv-bugs.md): B1 ALU latch, B2 timer off-by-one, B5 putnumberhex overflow, B6 FreeRTOS demo stacks.
-- Next: goal 4 (full `riscv-tests` suite), when the owner starts it. Fixing the logged bugs happens as
+- [x] **riscv-tests** (`docs/notes/riscv-tests.md`): upstream rv32ui, rv32um, rv32mi as a pinned submodule with a striv
+      environment; 59 pass, 6 expected failures (2 allowed by the spec, 4 core bugs B7-B10), identical in
+      `sim/riscv_tests.sh`, with `JTAG=1`, and on the board (`fpga/basys3/hw_riscv_tests.sh`). Goal 4 stays open until B7-B10 are fixed.
+- Open (miriv-bugs.md): B1 ALU latch, B2 timer off-by-one, B5 putnumberhex overflow, B6 FreeRTOS demo stacks,
+  B7 mscratch not writable, B8 slli shamt[5] legal, B9 no misaligned-fetch exception, B10 ecall lost after ebreak.
+- Next: fix B7 (mscratch), then B8, B9, B10, each as its own reviewed change (`docs/notes/core-deviations.md`). Fixing the logged bugs happens as
   documented deviations, when the owner asks.
 
 ## Layout
@@ -70,12 +79,14 @@ See `docs/notes/status.md` for the detailed log. Short version:
 rtl/core/        the processor core, from miriv (log code changes in docs/notes/core-deviations.md)
 rtl/soc/         devices: ram (BRAM, textio init), uart, counter (mtime), delay, sync, fifo, jtag_mem (loader)
 rtl/{core,soc,sim}.f   source lists in analysis order, used by GHDL and by Vivado
-sim/             GHDL: Makefile, tb/tb_cpu.vhd, tb/jtag_bfm_pkg.vhd, regress.sh, regress.list, golden/ (*.hw.txt = board), unit/
+sim/             GHDL: Makefile, tb/tb_cpu.vhd, tb/jtag_bfm_pkg.vhd, regress.sh, regress.list, golden/ (*.hw.txt = board), unit/,
+                 riscv_tests.sh, riscv_tests.list (expected failures)
 fpga/basys3/     top_basys3.vhd, basys3.xdc, build.tcl, program.tcl, project.tcl, Makefile,
                  jtag_lib.tcl + server.tcl + striv-session (loader session), load.tcl, peek.tcl (one-shot)
-sw/              asm/, c/, freertos/ (from miriv/software), toolchain.mk, c/host/ (host reference builds)
+sw/              asm/, c/, freertos/ (from miriv/software), toolchain.mk, c/host/ (host reference builds),
+                 riscv-tests/ (Makefile, env/, upstream/ = git submodule; clone with --recursive)
 scripts/         uart_capture.py, format_vhdl.sh + vhdl_tokens.py (code style)
-docs/notes/      memory files: status, toolchain, hardware, porting, jtag-loader, miriv-bugs, unit-tests, code-style
+docs/notes/      memory files: status, toolchain, hardware, porting, jtag-loader, miriv-bugs, unit-tests, code-style, riscv-tests
 README.md        public introduction: origin, quick start, layout, guide to the documentation (keep in step with this file)
 ```
 
@@ -92,6 +103,7 @@ README.md        public introduction: origin, quick start, layout, guide to the 
 - JTAG loader: host address 0x0000 = DMEM, 0x1000 = IMEM, 0x3FFF = control (bit 0 = run). The address
   scan must carry the key (0x2A5C3 << 14); Vivado scans the USER registers on its own, and without
   the key those scans corrupted memory. End host scripts with disarm + BYPASS.
+- `mscratch` and `mtval` are not writable in the core (B7): do not rely on them in new software.
 - Vivado flags a latch in `alu.vhd` (miriv bug B1). `build.tcl` allows it and fails on any other latch.
 
 ## How to run (details in SKILLS.md)
@@ -99,6 +111,7 @@ README.md        public introduction: origin, quick start, layout, guide to the 
 - Unit benches: `sim/unit/run.sh`
 - Program sim: `make -C sw/c helloworld && make -C sim run PROG=c/helloworld`
 - Regression: `sim/regress.sh`
+- riscv-tests: `sim/riscv_tests.sh` (30 s), on the board `fpga/basys3/hw_riscv_tests.sh` (50 s)
 - Loader bitstream (once): `make -C fpga/basys3 loader-bit`
 - `hw_regress.sh` and `make run` need /dev/ttyUSB1 free: an open minicom takes the bytes and every capture is empty
 - Board run: `make -C fpga/basys3 run PROG=c/helloworld` (loads over JTAG; `load` = without capture).

@@ -36,6 +36,16 @@ JTAG=1 sim/regress.sh          # the same list, loaded through the JTAG loader (
 trusted once its content has been checked independently (self-checking
 program, host computation, or the board).
 
+## S3b riscv-tests
+```
+git submodule update --init --recursive      # once, fetches sw/riscv-tests/upstream
+sim/riscv_tests.sh [test...]                 # GHDL, in parallel, about 30 s; JTAG=1 for the loader path
+fpga/basys3/hw_riscv_tests.sh [test...]      # on the board, about 50 s; /dev/ttyUSB1 must be free
+```
+**Check:** the last line says `0 unexpected`. Expected failures and their reasons are in
+`sim/riscv_tests.list`; when a fix makes one pass, the run reports XPASS and fails until the entry
+is removed. Details: `docs/notes/riscv-tests.md`.
+
 ## S4 Unit benches
 ```
 sim/unit/run.sh [alu csr ...]

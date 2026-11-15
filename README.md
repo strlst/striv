@@ -34,14 +34,19 @@ The port follows one rule: reproduce miriv exactly first, improve afterwards. Th
   real hardware and produce the same output in simulation.
 - **Programs load over JTAG.** One fixed bitstream; a new program is written into the
   memories over the board's own USB cable in about 0.1 s, without re-synthesis.
-- **Next:** the full `riscv-tests` suite, CI, then a look at whether Linux is feasible
-  on this board. Bugs found in the original are logged, not yet fixed
+- **Passes the upstream ISA tests.** 59 of the 65 applicable
+  [riscv-tests](https://github.com/riscv-software-src/riscv-tests) (rv32ui, rv32um, rv32mi) pass
+  in simulation and on the board; the other six are understood and listed
+  (`docs/notes/riscv-tests.md`).
+- **Next:** fix the four core gaps those tests found, then CI and a look at whether Linux is
+  feasible on this board. Bugs found in the original are logged, not yet fixed
   (`docs/notes/miriv-bugs.md`).
 
 ## Quick start
 
 You need [GHDL](https://github.com/ghdl/ghdl) 6.0 or newer, a 32-bit RISC-V GCC
-(`riscv-none-elf-*`, see `docs/notes/toolchain.md`), perl and python3. The board flow
+(`riscv-none-elf-*`, see `docs/notes/toolchain.md`), perl and python3. Clone with
+`--recursive` (or run `git submodule update --init --recursive`) to get the riscv-tests. The board flow
 also needs Vivado 2023.2 and a Basys 3.
 
 Simulation only:
@@ -51,6 +56,7 @@ make -C sw/c helloworld                  # build a program
 make -C sim run PROG=c/helloworld        # run it in GHDL, UART output on the terminal
 sim/regress.sh                           # all programs against their golden outputs
 sim/unit/run.sh                          # unit benches of the core
+sim/riscv_tests.sh                       # upstream riscv-tests
 ```
 
 On the board:
@@ -97,6 +103,7 @@ and these files are what keeps that work consistent from one session to the next
 | `docs/notes/hardware.md` | Basys 3 specifics: pins, clocking, UART, timing results |
 | `docs/notes/toolchain.md` | The RISC-V GCC used and how to install it |
 | `docs/notes/code-style.md` | The VHDL code style and the script that applies it |
+| `docs/notes/riscv-tests.md` | The upstream riscv-tests on striv: environment, results, expected failures |
 | `docs/notes/unit-tests.md` | State of the unit benches taken over from miriv |
 | `docs/notes/miriv-bugs.md` | Suspected bugs in the original design, with evidence |
 

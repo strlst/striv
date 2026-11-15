@@ -13,3 +13,4 @@ vivado*.log
 vivado_*.str
 __pycache__/
 *.pyc
+sw/riscv-tests/build/

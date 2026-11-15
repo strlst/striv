@@ -1,0 +1,20 @@
+# striv: expected result of each upstream riscv-test (sw/riscv-tests), used by
+# sim/riscv_tests.sh and fpga/basys3/hw_riscv_tests.sh.
+#
+#   <test>  xfail  <reason>
+#
+# Tests not listed here must pass. An xfail test that passes is reported as
+# XPASS and counts as a failure, so this list cannot go stale.
+# Details and evidence: docs/notes/riscv-tests.md, docs/notes/miriv-bugs.md.
+
+# not built at all (sw/riscv-tests/Makefile SKIP): rv32ui-fence_i (needs Zifencei)
+
+# allowed by the specification, not a bug
+rv32ui-ma_data   xfail  misaligned loads/stores trap on striv (allowed); the test needs them to work
+rv32mi-pmpaddr   xfail  PMP is optional and not implemented; pmpaddr0 reads 0
+
+# conformance gaps of the core (miriv-bugs.md)
+rv32mi-csr       xfail  B7: mscratch is not writable, reads 0 (test 22)
+rv32mi-shamt     xfail  B8: slli with shamt[5] set is not an illegal instruction on RV32 (test 3)
+rv32mi-ma_fetch  xfail  B9: no instruction-address-misaligned exception; the test hangs
+rv32mi-sbreak    xfail  B10: after a breakpoint trap, an ecall in the handler does not trap; the test hangs

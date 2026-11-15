@@ -1,0 +1,3 @@
+[submodule "sw/riscv-tests/upstream"]
+	path = sw/riscv-tests/upstream
+	url = https://github.com/riscv-software-src/riscv-tests
