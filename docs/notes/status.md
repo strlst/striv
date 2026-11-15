@@ -1,5 +1,9 @@
 # Status log (newest first)
 
+## 2026-11-15 (later): new goal 3 inserted by the owner
+- Faster program loading (keep a Vivado session open across loads) comes before riscv-tests;
+  the later goals move back by one. helloworld now prints "Hello, StRiV" (goldens refreshed).
+
 ## 2026-11-15: goal 2 reached, programs load over JTAG without re-synthesis
 - Loader as in miriv (hold, write DMEM/IMEM, run) on three BSCANE2 user registers; details and
   numbers in `jtag-loader.md`. `make -C fpga/basys3 load|run PROG=x` takes about 13 s (0.1-0.3 s of

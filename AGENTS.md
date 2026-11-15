@@ -15,10 +15,12 @@ XC7A35T-1CPG236C)** with **Vivado 2023.2**, and simulates with **GHDL**.
 1. **Port miriv to the Basys 3 in Vivado**, with simulation and real-hardware tests.  (reached, see Status)
 2. **Load programs without re-synthesis.** Changing the program must not require a new
    bitstream.  (reached: JTAG loader, see Status)
-3. Widen verification to the full `riscv-tests` suite.  <- NEXT
-4. CI on GitHub where it fits (GHDL sim and sw builds; no Vivado in CI).
-5. Evaluate whether Linux is feasible on striv on a Basys 3.
-6. Maybe move to SystemVerilog once the port is mature.
+3. **Faster program loading.** Keep a Vivado session open across loads, so a load costs about as
+   much as the JTAG scans (well under a second) instead of about 13 s of Vivado start-up.  <- NEXT
+4. Widen verification to the full `riscv-tests` suite.
+5. CI on GitHub where it fits (GHDL sim and sw builds; no Vivado in CI).
+6. Evaluate whether Linux is feasible on striv on a Basys 3.
+7. Maybe move to SystemVerilog once the port is mature.
 
 Rules from the owner:
 - **Work on one goal at a time.** Combine goals only when there is a real
@@ -54,7 +56,7 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - [x] **JTAG program loader** (`docs/notes/jtag-loader.md`): one loader bitstream, `make load|run PROG=x`
       in about 13 s; `hw_regress.sh` 10/10 through it; `JTAG=1 sim/regress.sh` cycle-identical. **Goal 2 reached.**
 - Open (miriv-bugs.md): B1 ALU latch, B2 timer off-by-one, B5 putnumberhex overflow, B6 FreeRTOS demo stacks.
-- Next: goal 3 (full `riscv-tests` suite), when the owner starts it. Fixing the logged bugs happens as
+- Next: goal 3 (faster loading: a Vivado session kept open across loads). Fixing the logged bugs happens as
   documented deviations, when the owner asks.
 
 ## Layout
