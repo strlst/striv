@@ -1,5 +1,12 @@
 # Status log (newest first)
 
+## 2026-11-15 (late): board regression on the reformatted design; core identity check retired
+- `fpga/basys3/hw_regress.sh` 10/10 on the loader bitstream built from the reformatted sources
+  (minicom closed this time).
+- `scripts/check_core_identical.sh` removed on the owner's decision: goals 1 to 3 are reached and the
+  owner verified the functionality. Entries below that mention the check describe the state at that time.
+- `rtl/soc/ram.vhd` keeps its shared variable (owner: leave it alone).
+
 ## 2026-11-15 (late): VHDL code style applied to all VHDL (not a goal)
 - `scripts/format_vhdl.sh` (GHDL's `ghdl fmt` + `scripts/vhdl_tokens.py`): 2-space indentation, reserved
   words in lower case, no parentheses around if/elsif conditions, no tabs. See `code-style.md`.

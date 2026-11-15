@@ -43,22 +43,14 @@ sim/unit/run.sh [alu csr ...]
 XFAIL entries are known stale references (`docs/notes/unit-tests.md`). Anything
 marked FAIL is a regression.
 
-## S5 Core identity check
-```
-scripts/check_core_identical.sh
-```
-Run it after touching anything under `rtl/`. It compares `rtl/core` with `miriv/vhdl` token by
-token (layout, comments and letter case don't count). Changes to the core are allowed only
-as documented deviations (`docs/notes/core-deviations.md`).
-
-## S5b Format VHDL (code style)
+## S5 Format VHDL (code style)
 ```
 scripts/format_vhdl.sh            # all VHDL in rtl/, sim/ and fpga/, in place
 scripts/format_vhdl.sh --check    # exit 1 if a file is not formatted
 ```
 Run it before committing VHDL. It cannot change the design: each file is compared with its
 original token by token and left alone if they differ. Style and gotchas: `docs/notes/code-style.md`.
-**Check:** `--check` exits 0, then S5 and `sim/unit/run.sh`. The next `make load` rebuilds the
+**Check:** `--check` exits 0, then `sim/unit/run.sh`. The next `make load` rebuilds the
 loader bitstream because the file dates changed.
 
 ## S6 Build a bitstream

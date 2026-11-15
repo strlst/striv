@@ -77,7 +77,7 @@ rtl/*.f        source lists, shared by GHDL and Vivado
 sim/           GHDL testbench, program regression with golden outputs, unit benches
 fpga/basys3/   top level, constraints, Vivado Tcl scripts, JTAG loading tools
 sw/            test programs: asm/, c/, freertos/
-scripts/       UART capture, core identity check
+scripts/       UART capture, VHDL formatter
 docs/notes/    working notes (see below)
 ```
 

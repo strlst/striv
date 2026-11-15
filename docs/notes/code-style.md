@@ -33,9 +33,6 @@ scripts/format_vhdl.sh --check    # exit 1 if something is not formatted
    character and string literals) and parentheses around a whole if/elsif condition.
    A file that fails is left untouched and reported. So formatting cannot change the design.
 
-`scripts/check_core_identical.sh` uses the same comparison against `miriv/vhdl`: the core
-is no longer byte-identical to the reference, but it is still the same VHDL token for token.
-
 ## Gotchas
 - **`ghdl fmt` bug (GHDL 6.0.0):** it aborts with "token mismatch ... need to print: (" on a
   case choice that names a constant array (`when ZERO =>` in `intdiv.vhd`, `muldiv.vhd`).
