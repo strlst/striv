@@ -53,7 +53,7 @@ as documented deviations (`docs/notes/core-deviations.md`).
 
 ## S5b Format VHDL (code style)
 ```
-scripts/format_vhdl.sh            # rtl/core and rtl/soc, in place
+scripts/format_vhdl.sh            # all VHDL in rtl/, sim/ and fpga/, in place
 scripts/format_vhdl.sh --check    # exit 1 if a file is not formatted
 ```
 Run it before committing VHDL. It cannot change the design: each file is compared with its

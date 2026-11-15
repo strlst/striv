@@ -95,7 +95,7 @@ README.md        public introduction: origin, quick start, layout, guide to the 
 - Vivado flags a latch in `alu.vhd` (miriv bug B1). `build.tcl` allows it and fails on any other latch.
 
 ## How to run (details in SKILLS.md)
-- After editing VHDL in `rtl/`: `scripts/format_vhdl.sh` (code style), then `scripts/check_core_identical.sh`
+- After editing any VHDL: `scripts/format_vhdl.sh` (code style, all of `rtl/`, `sim/`, `fpga/`); after `rtl/` also `scripts/check_core_identical.sh`
 - Unit benches: `sim/unit/run.sh`
 - Program sim: `make -C sw/c helloworld && make -C sim run PROG=c/helloworld`
 - Regression: `sim/regress.sh`

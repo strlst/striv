@@ -1,9 +1,10 @@
 # Status log (newest first)
 
-## 2026-11-15 (late): VHDL code style applied to rtl/core and rtl/soc (not a goal)
+## 2026-11-15 (late): VHDL code style applied to all VHDL (not a goal)
 - `scripts/format_vhdl.sh` (GHDL's `ghdl fmt` + `scripts/vhdl_tokens.py`): 2-space indentation, reserved
   words in lower case, no parentheses around if/elsif conditions, no tabs. See `code-style.md`.
-- 49 files reformatted. `rtl/core` is no longer byte-identical to `miriv/vhdl` but token-identical;
+- First `rtl/core` and `rtl/soc` (49 files), then on request also `sim/` and `fpga/` (16 files; all 65
+  tracked VHDL files are covered, and the script fails on a file it does not know). `rtl/core` is no longer byte-identical to `miriv/vhdl` but token-identical;
   `scripts/check_core_identical.sh` now checks that.
 - No behaviour change, checked four ways: token comparison of every file with its original;
   `sim/regress.sh` and `JTAG=1 sim/regress.sh` 10/10 with the same cycle counts as before; unit benches

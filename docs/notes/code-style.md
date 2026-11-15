@@ -1,6 +1,6 @@
 # VHDL code style
 
-Applies to `rtl/core` and `rtl/soc`. One command puts a file into this style, so
+Applies to every VHDL file in the repo (`rtl/`, `sim/`, `fpga/`). One command puts a file into this style, so
 write code however is convenient and run it before committing:
 
 ```
@@ -25,7 +25,9 @@ scripts/format_vhdl.sh --check    # exit 1 if something is not formatted
 ## How it works
 1. `scripts/vhdl_tokens.py tidy`: lower-case reserved words, condition parentheses, blanks.
 2. `ghdl fmt` (GHDL's own formatter): indentation. It resolves names, so the script
-   analyses all sources into a temporary library first.
+   analyses the sources into temporary libraries first: one for the design and `tb_cpu`, one
+   per unit bench (as `sim/unit/run.sh` does), one for the board top level. A tracked `.vhd`
+   file that no group covers is an error, so new files cannot be forgotten.
 3. `scripts/vhdl_tokens.py same <original> <formatted>`: both files must give the same
    token stream, ignoring layout, comments, letter case (VHDL is case-insensitive outside
    character and string literals) and parentheses around a whole if/elsif condition.
@@ -46,5 +48,10 @@ is no longer byte-identical to the reference, but it is still the same VHDL toke
 - Not strict VHDL-2008 in one place: the shared variable in `rtl/soc/ram.vhd` (`dual_port`)
   is not of a protected type. It is the template Vivado needs to infer a true dual-port
   block RAM; GHDL takes it with `-frelaxed`, Vivado warns (Synth 8-4747). Everything else
-  analyses as strict VHDL-2008 without `-frelaxed`.
-- The benches in `sim/` and `fpga/basys3/top_basys3.vhd` are not covered by the script yet.
+  analyses as strict VHDL-2008 without `-frelaxed` (design, testbenches and unit benches).
+- `fpga/basys3/top_basys3.vhd` uses Xilinx primitives. The script analyses Vivado's
+  `data/vhdl/src/unisims/unisim_VCOMP.vhd` into a temporary `unisim` library for it (found through
+  `vivado` on PATH or `XILINX_VIVADO`). Without Vivado, e.g. in CI, that one file is skipped with a note.
+- A new unit bench directory under `sim/unit/` is picked up by itself if it follows the pattern
+  (`tb*.vhd`, optional `ram.vhd`); if it needs the SoC devices, add it next to `cache_mem` / `jtag_mem`
+  in the script, as in `sim/unit/run.sh`.
