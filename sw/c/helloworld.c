@@ -3,7 +3,7 @@
 int main() {
 	int i,k;
 
-	puts("Hello, MiRiscV");
+	puts("Hello, StRiV");
 
 	for (k = 0; k < 10; k++) {
 		/* delay loop */

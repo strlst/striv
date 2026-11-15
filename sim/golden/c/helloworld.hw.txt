@@ -1,2 +1,2 @@
-Hello, MiRiscV
+Hello, StRiV
 0123456789
