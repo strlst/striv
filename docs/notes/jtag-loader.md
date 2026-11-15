@@ -11,7 +11,9 @@ USB-JTAG and started from a clean reset. The counterpart of miriv's
 | Second RAM port, region mux, control register, run-bit synchronizer | `rtl/soc/ram.vhd` (`EXT_PORT`), `rtl/soc/devices.vhd` (`JTAG_LOADER`) |
 | TAP access: three `BSCANE2` + BUFG on TCK | `fpga/basys3/top_basys3.vhd` |
 | TCK clock, asynchronous to the CPU clock | `fpga/basys3/basys3.xdc` |
-| Host: load / read memory | `fpga/basys3/load.tcl`, `fpga/basys3/peek.tcl` |
+| Host: protocol and commands (shared) | `fpga/basys3/jtag_lib.tcl` |
+| Host: loader session (Vivado kept open) | `fpga/basys3/server.tcl`, client `fpga/basys3/striv-session` |
+| Host: one Vivado run per call | `fpga/basys3/load.tcl`, `fpga/basys3/peek.tcl` |
 | Simulation host model | `sim/tb/jtag_bfm_pkg.vhd` (used by `tb_cpu` and `sim/unit/jtag_mem`) |
 
 ## Protocol
@@ -55,11 +57,36 @@ then disarm (address scan without the key) and select BYPASS.
 ## Numbers (Basys 3, Vivado 2023.2)
 - Loader bitstream: timing met at 75 MHz, WNS +0.376 ns (was +0.633 ns without the loader), 8 BRAM
   tiles (true dual port), no new latches, no critical warnings. TCK constrained at 15 MHz.
-- Loading: 0.1 to 0.3 s for the scans (4096 DMEM words + the program, with `--verify` about twice
-  that); about 13 s wall-clock per `make load` (8 to 11 s inside the script), nearly all of it
-  Vivado starting, connecting to hw_server and exiting. The plan aimed at 10 s; a Vivado session
-  kept open across loads would get there, not done. A Vivado build per program took about 5 minutes.
-- `fpga/basys3/hw_regress.sh`: 10/10 on one bitstream, about 4 minutes for all ten.
+- Loading through the session (goal 3): **about 0.1 s wall-clock per `make load`** (scans 0.03 s,
+  0.06 s with `--verify`; up to 0.25 s for the largest images with verify). The first load starts
+  the session: about 10 s.
+- Without the session (`SESSION=0`): about 10 to 13 s per load. Measured split: `open_hw_manager`
+  4.9 s, `connect_hw_server` 1.6 s, Vivado start/exit the rest; opening or closing the JTAG target
+  5 ms; the scans as above. A Vivado build per program took about 5 minutes.
+- `fpga/basys3/hw_regress.sh`: 10/10 on one bitstream, 1 min 35 s for all ten with the session
+  (4 minutes without); what is left is mostly the capture's idle wait.
+
+## Loader session (goal 3)
+`make load|run|peek` go through `fpga/basys3/striv-session`, which starts `server.tcl` in a
+detached Vivado on first use and then only passes requests to it.
+- **What is kept open:** Vivado and its hw_server connection. The JTAG target is opened and closed
+  per request (5 ms), so the cable is free in between: `program-baked`, `SESSION=0` loads or a
+  Vivado GUI can use the board while the session is up (tested with `run-baked`).
+- **Transport:** a named pipe `build/session/cmd.fifo`, one request per line (a Tcl list:
+  reply file, command, arguments), and a reply file per request (the `STRIV:` lines, then
+  `STRIV-RC: <rc>`, written under a temporary name and renamed). No network port. The server polls
+  the pipe every 20 ms. The client holds `build/session/lock` (flock) for a request, so concurrent
+  callers queue up.
+- **Commands:** `load` (arguments as `load.tcl`), `peek`, `ping`, `quit`.
+- **Lifetime:** ends on `make session-stop`, or by itself after `SERVER_IDLE` seconds without a
+  request (default 3600, 0 = never). `build/session/server.log` has one line per request.
+- **Recovery:** if the server process is gone, the next request starts a new one. If a command
+  fails on the JTAG side, the server reconnects to hw_server once and retries. A power-cycled board
+  or another design is caught by the key check, which reprograms the loader bitstream.
+  Not tested: physically unplugging the board while the session runs.
+- Gotchas met while building it: the detached server must not inherit the client's lock file
+  descriptor (the second request hung), and file arguments must be absolute (the server has its
+  own working directory; the client converts them).
 
 ## Verification
 - `sim/unit/jtag_mem`: address read-back, single- and multi-word writes and reads, regions, control
@@ -68,6 +95,9 @@ then disarm (address scan without the key) and select BYPASS.
   reset release are identical to the preloaded runs.
 - Board: `hw_regress.sh` 10/10; reload FreeRTOS -> helloworld -> FreeRTOS with `--verify`; a baked
   bitstream (`run-baked`, md5) still starts on its own.
+- Session: the same again through it, plus DMEM words 0..7 read back intact after a run, server
+  killed -> restarted by the next load, `run-baked` while the session is up followed by a load
+  (loader reprogrammed), `SESSION=0`, idle timeout.
 
 ## Gotchas
 - Any new host script must send the key with the address and should end with disarm + BYPASS.

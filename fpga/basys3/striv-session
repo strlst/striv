@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# striv: client of the loader session (server.tcl), a Vivado process kept open
+# so that loading a program takes a fraction of a second.
+#
+#   striv-session load <dmem.mif> <imem.mif> [options]   options as load.tcl; starts the session if needed
+#   striv-session peek <hex word address> [count]
+#   striv-session start | stop | status
+#
+# Environment: VIVADO (default vivado), SERVER_IDLE (seconds without a request
+# after which the session ends itself; default 3600, 0 = never).
+# Files: build/session/{cmd.fifo,server.pid,server.log,lock}.
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"
+DIR="$HERE/build/session"
+FIFO="$DIR/cmd.fifo"; PIDF="$DIR/server.pid"; LOG="$DIR/server.log"
+VIVADO="${VIVADO:-vivado}"
+START_TIMEOUT=90     # s, Vivado start + hw_server connection (usually 7-10 s)
+REPLY_TIMEOUT=180    # s, a load that has to program the bitstream first takes ~10 s
+
+alive() { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
+
+start() {
+    alive && return 0
+    mkdir -p "$DIR"
+    rm -f "$FIFO" "$PIDF"
+    mkfifo "$FIFO" || return 1
+    # detached, and without the lock (fd 9): the session must not hold it
+    ( exec 9>&- < /dev/null > "$LOG" 2>&1
+      cd "$DIR" && exec setsid nohup "$VIVADO" -mode batch -nojournal -nolog -notrace \
+        -source "$HERE/server.tcl" -tclargs "$DIR" "${SERVER_IDLE:-3600}" ) &
+    local i
+    for ((i = 0; i < START_TIMEOUT * 10; i++)); do
+        alive && return 0
+        # the launcher is gone and no pid file appeared: start-up failed
+        if ((i > 20)) && ! pgrep -f "server.tcl -tclargs $DIR" > /dev/null; then break; fi
+        sleep 0.1
+    done
+    echo "STRIV: ERROR the loader session did not start; see $LOG" >&2
+    grep -E '^ERROR' "$LOG" 2>/dev/null | head -3 >&2
+    return 1
+}
+
+# request <command> [args...]: prints the reply, returns its rc
+request() {
+    local reply="$DIR/reply.$$" line="{$DIR/reply.$$}" a i
+    for a in "$@"; do line+=" {$a}"; done
+    rm -f "$reply"
+    printf '%s\n' "$line" > "$FIFO"
+    for ((i = 0; i < REPLY_TIMEOUT * 100; i++)); do
+        [ -f "$reply" ] && break
+        if ((i % 50 == 49)) && ! alive; then
+            echo "STRIV: ERROR the loader session died; see $LOG" >&2; return 1
+        fi
+        sleep 0.01
+    done
+    [ -f "$reply" ] || { echo "STRIV: ERROR no reply from the loader session within $REPLY_TIMEOUT s" >&2; return 1; }
+    local rc
+    rc=$(sed -n 's/^STRIV-RC: //p' "$reply")
+    grep -v '^STRIV-RC: ' "$reply"
+    rm -f "$reply"
+    return "${rc:-1}"
+}
+
+cmd="${1:-}"; [ $# -gt 0 ] && shift
+mkdir -p "$DIR"
+exec 9> "$DIR/lock"
+flock 9    # one request at a time; also keeps two clients from starting two sessions
+
+case "$cmd" in
+    load)
+        # the session runs in its own directory: make file arguments absolute
+        args=()
+        for a in "$@"; do
+            case "$a" in -*|/*) args+=("$a") ;; *) args+=("$PWD/$a") ;; esac
+        done
+        start || exit 1
+        request load "${args[@]}" ;;
+    peek)
+        start || exit 1
+        request peek "$@" ;;
+    start)
+        start || exit 1
+        request ping ;;
+    stop)
+        if alive; then
+            pid=$(cat "$PIDF")
+            request quit
+            for ((i = 0; i < 100; i++)); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+            kill -0 "$pid" 2>/dev/null && kill "$pid"
+        else
+            echo "STRIV: no session running"
+        fi
+        rm -f "$FIFO" "$PIDF" ;;
+    status)
+        if alive; then request ping; else echo "STRIV: no session running"; fi ;;
+    *)
+        sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

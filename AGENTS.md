@@ -16,8 +16,8 @@ XC7A35T-1CPG236C)** with **Vivado 2023.2**, and simulates with **GHDL**.
 2. **Load programs without re-synthesis.** Changing the program must not require a new
    bitstream.  (reached: JTAG loader, see Status)
 3. **Faster program loading.** Keep a Vivado session open across loads, so a load costs about as
-   much as the JTAG scans (well under a second) instead of about 13 s of Vivado start-up.  <- NEXT
-4. Widen verification to the full `riscv-tests` suite.
+   much as the JTAG scans instead of about 13 s of Vivado start-up.  (reached, see Status)
+4. Widen verification to the full `riscv-tests` suite.  <- NEXT
 5. CI on GitHub where it fits (GHDL sim and sw builds; no Vivado in CI).
 6. Evaluate whether Linux is feasible on striv on a Basys 3.
 7. Maybe move to SystemVerilog once the port is mature.
@@ -54,9 +54,11 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - [x] **Hardware (`fpga/basys3/hw_regress.sh`): 10/10 on the Basys 3**, incl. the FreeRTOS demo; interrupts,
       timer and preemptive FreeRTOS were also checked by hand. **Goal 1 reached.**
 - [x] **JTAG program loader** (`docs/notes/jtag-loader.md`): one loader bitstream, `make load|run PROG=x`
-      in about 13 s; `hw_regress.sh` 10/10 through it; `JTAG=1 sim/regress.sh` cycle-identical. **Goal 2 reached.**
+      without a Vivado build; `hw_regress.sh` 10/10 through it; `JTAG=1 sim/regress.sh` cycle-identical. **Goal 2 reached.**
+- [x] **Loader session** (`fpga/basys3/striv-session`, `server.tcl`): Vivado stays open, a load takes about
+      0.1 s (first one about 10 s); `hw_regress.sh` 10/10 in 1.5 min. **Goal 3 reached.**
 - Open (miriv-bugs.md): B1 ALU latch, B2 timer off-by-one, B5 putnumberhex overflow, B6 FreeRTOS demo stacks.
-- Next: goal 3 (faster loading: a Vivado session kept open across loads). Fixing the logged bugs happens as
+- Next: goal 4 (full `riscv-tests` suite), when the owner starts it. Fixing the logged bugs happens as
   documented deviations, when the owner asks.
 
 ## Layout
@@ -65,7 +67,8 @@ rtl/core/        miriv core, verbatim (DO NOT EDIT without logging in docs/notes
 rtl/soc/         devices: ram (BRAM, textio init), uart, counter (mtime), delay, sync, fifo, jtag_mem (loader)
 rtl/{core,soc,sim}.f   source lists in analysis order, used by GHDL and by Vivado
 sim/             GHDL: Makefile, tb/tb_cpu.vhd, tb/jtag_bfm_pkg.vhd, regress.sh, regress.list, golden/ (*.hw.txt = board), unit/
-fpga/basys3/     top_basys3.vhd, basys3.xdc, build.tcl, load.tcl, peek.tcl, program.tcl, project.tcl, Makefile
+fpga/basys3/     top_basys3.vhd, basys3.xdc, build.tcl, program.tcl, project.tcl, Makefile,
+                 jtag_lib.tcl + server.tcl + striv-session (loader session), load.tcl, peek.tcl (one-shot)
 sw/              asm/, c/, freertos/ (from miriv/software), toolchain.mk, c/host/ (host reference builds)
 scripts/         uart_capture.py, check_core_identical.sh
 docs/notes/      memory files: status, toolchain, hardware, porting, jtag-loader, miriv-bugs, unit-tests
@@ -91,7 +94,8 @@ docs/notes/      memory files: status, toolchain, hardware, porting, jtag-loader
 - Program sim: `make -C sw/c helloworld && make -C sim run PROG=c/helloworld`
 - Regression: `sim/regress.sh`
 - Loader bitstream (once): `make -C fpga/basys3 loader-bit`
-- Board run: `make -C fpga/basys3 run PROG=c/helloworld` (loads over JTAG; `load` = without capture)
+- Board run: `make -C fpga/basys3 run PROG=c/helloworld` (loads over JTAG; `load` = without capture).
+  The first load starts a background Vivado session; `make -C fpga/basys3 session-stop` ends it
 - Interactive: `minicom -D /dev/ttyUSB1 -b 115200` in one terminal, `make -C fpga/basys3 load PROG=...`
   in another (SKILLS.md S7c)
 - Sim through the loader: `JTAG=1 sim/regress.sh`

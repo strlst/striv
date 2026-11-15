@@ -1,5 +1,14 @@
 # Status log (newest first)
 
+## 2026-11-15 (evening): goal 3 reached, loads take about 0.1 s
+- Loader session: a Vivado process kept open (`fpga/basys3/server.tcl`, client `striv-session`),
+  used by `make load|run|peek`. Warm load about 0.1 s wall-clock (was about 13 s); the first load
+  starts the session in about 10 s. `hw_regress.sh` 10/10 in 1 min 35 s (was 4 min).
+- The session holds only Vivado + hw_server; the JTAG target is opened per request, so other tools
+  can use the cable. Details, protocol and tests in `jtag-loader.md`.
+- Host scripts share `fpga/basys3/jtag_lib.tcl`; `load.tcl`/`peek.tcl` remain as one-shot wrappers
+  (`SESSION=0`). No RTL change, no new bitstream.
+
 ## 2026-11-15 (later): new goal 3 inserted by the owner
 - Faster program loading (keep a Vivado session open across loads) comes before riscv-tests;
   the later goals move back by one. helloworld now prints "Hello, StRiV" (goldens refreshed).

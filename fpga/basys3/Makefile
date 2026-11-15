@@ -1,12 +1,19 @@
 # striv: Basys 3 flow
 #
-# Normal flow: one loader bitstream, programs are loaded over JTAG (seconds, no Vivado build).
+# Normal flow: one loader bitstream, programs are loaded over JTAG (no Vivado build).
 #   make loader-bit                 build the loader bitstream (empty memories), once
 #   make load PROG=c/helloworld     load sw/<PROG>.{imem,dmem}.mif and start it
 #                                   (programs the loader bitstream first when needed)
 #   make run PROG=c/helloworld      load + capture the UART, compare with sim/golden/<PROG>[.hw].txt
+#   make peek ADR=0 N=8             read memory words while the program runs (hex word address)
 #   make uart                       just watch the UART
 #   LOADFLAGS: --verify (read back), --no-zero (don't clear the rest of DMEM), --hold
+#
+# Loads go through the loader session (./striv-session, server.tcl): a Vivado process that is
+# started by the first load (about 10 s) and stays open, so later loads take about 0.1 s.
+#   make session-start | session-stop | session-status
+#   SESSION=0           this call starts its own Vivado instead (about 13 s per load)
+#   SERVER_IDLE=<s>     the session ends itself after this long without a request (default 3600)
 #
 # Baked flow: the program is part of the bitstream (BRAM init) and starts at configuration.
 #   make bit-baked PROG=...         build build/<PROG>/striv.bit (a Vivado run per program)
@@ -25,6 +32,9 @@ UART     ?= /dev/ttyUSB1
 TIMEOUT  ?= 40
 IDLE     ?= 8
 LOADFLAGS ?=
+SESSION  ?= 1
+ADR      ?= 0
+N        ?= 8
 
 IMEM   := $(ROOT)/sw/$(PROG).imem.mif
 DMEM   := $(ROOT)/sw/$(PROG).dmem.mif
@@ -42,9 +52,13 @@ BITDEPS := $(HDL) top_basys3.vhd basys3.xdc build.tcl
 CAPTURE = python3 $(ROOT)/scripts/uart_capture.py -q -d $(UART) -t $(TIMEOUT) --idle $(IDLE) \
 	--ready-file $(BDIR)/uart.ready --arm-file $(BDIR)/uart.armed -o $(BDIR)/uart.txt \
 	$(if $(wildcard $(GOLDEN)),--golden $(GOLDEN))
+ifeq ($(SESSION),0)
+JTAG = $(VIVADO) $(VFLAGS) -nolog -notrace -source $(CURDIR)/$(1).tcl -tclargs
+else
+JTAG = VIVADO=$(VIVADO) $(CURDIR)/striv-session $(1)
+endif
 LOAD = force=; [ $(STAMP) -nt $(LOADER_BIT) ] || force=--force-program; \
-	$(VIVADO) $(VFLAGS) -nolog -source $(CURDIR)/load.tcl -tclargs $(DMEM) $(IMEM) \
-		--bit $(LOADER_BIT) $$force $(LOADFLAGS)
+	$(call JTAG,load) $(DMEM) $(IMEM) --bit $(LOADER_BIT) $$force $(LOADFLAGS)
 
 all: loader-bit
 
@@ -60,6 +74,12 @@ $(LOADER_BIT): $(BITDEPS)
 
 load: $(LOADER_BIT) $(IMEM) $(DMEM)
 	@set -o pipefail; $(LOAD) | grep -E '^STRIV:|^ERROR' && touch $(STAMP)
+
+peek:
+	@$(call JTAG,peek) $(ADR) $(N) | grep -E '^STRIV:|^ERROR'
+
+session-start session-stop session-status:
+	@$(CURDIR)/striv-session $(subst session-,,$@)
 
 # start the capture first (it flushes the port). load.tcl creates uart.held
 # once the CPU is in reset; the capture drops what came before and answers
@@ -105,6 +125,7 @@ project: $(IMEM) $(DMEM)
 	$(VIVADO) $(VFLAGS) -nolog -source $(CURDIR)/project.tcl -tclargs $(CURDIR)/project $(IMEM) $(DMEM)
 
 clean:
+	-@[ ! -d build/session ] || $(CURDIR)/striv-session stop
 	rm -rf build project .Xil *.jou *.log
 
-.PHONY: all loader-bit load run bit-baked program-baked run-baked uart project clean
+.PHONY: all loader-bit load run peek session-start session-stop session-status bit-baked program-baked run-baked uart project clean

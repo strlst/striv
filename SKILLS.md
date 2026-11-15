@@ -67,12 +67,18 @@ make -C fpga/basys3 run PROG=c/helloworld [TIMEOUT=40] [IDLE=8]
 This starts `scripts/uart_capture.py` on `/dev/ttyUSB1`, loads the program over JTAG into the
 loader bitstream (programming that first when the FPGA doesn't hold it), captures the output
 into `build/<PROG>/uart.txt` and compares it with `sim/golden/<PROG>.hw.txt` if that exists,
-otherwise `sim/golden/<PROG>.txt` (substring match). About 13 s plus the program's run time.
+otherwise `sim/golden/<PROG>.txt` (substring match). Takes the program's run time plus the capture's idle wait.
 ```
-make -C fpga/basys3 load PROG=c/helloworld [LOADFLAGS="--verify"]   # load and start, no capture
+make -C fpga/basys3 load PROG=c/helloworld [LOADFLAGS="--verify"]   # load and start, no capture (about 0.1 s)
+make -C fpga/basys3 peek ADR=0 N=8                                  # read memory while running (hex word address)
 make -C fpga/basys3 run-baked PROG=c/helloworld                    # old flow: one bitstream per program
-vivado -mode batch -notrace -source fpga/basys3/peek.tcl -tclargs <hex word adr> [n]   # read memory while running
+make -C fpga/basys3 session-status | session-stop | session-start
 ```
+Loads go through the **loader session**: the first load starts a Vivado process in the background
+(about 10 s) which then stays open; it ends itself after an hour without requests
+(`SERVER_IDLE=<seconds>`, 0 = never) or with `session-stop`. `SESSION=0` on the make command line
+uses a fresh Vivado for that call instead (about 13 s). The session does not hold the cable
+between loads. If something looks stuck: `fpga/basys3/build/session/server.log`, then `session-stop`.
 `LOADFLAGS`: `--verify` (read back), `--no-zero` (keep the rest of DMEM), `--hold` (don't start).
 **Check:** the `STRIV: loaded ...` line and `golden ...: MATCH`. Protocol and gotchas: `docs/notes/jtag-loader.md`.
 Press btnC to restart the program (on the memory as it is now); `make -C fpga/basys3 uart` just watches.
@@ -107,7 +113,7 @@ make -C fpga/basys3 load PROG=c/helloworld
 fpga/basys3/hw_regress.sh [prog...]
 ```
 Loads and checks every program that has a board golden, all on the one loader bitstream.
-About 4 minutes for the ten programs. `BAKED=1` uses one bitstream per program instead
+About 1.5 minutes for the ten programs. `BAKED=1` uses one bitstream per program instead
 (about 5 minutes of Vivado each; several builds run fine in parallel: 16 cores, 30 GB).
 
 ## S8 Open in the Vivado GUI
