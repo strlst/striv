@@ -48,7 +48,8 @@ Rules from the owner:
 ## Status (update this when it changes)
 See `docs/notes/status.md` for the detailed log. Short version:
 - [x] Fresh git history; old riscv-bt history kept in `.git-riscv-bt/` (`git --git-dir=.git-riscv-bt log`).
-- [x] `rtl/core` = byte-identical copy of `miriv/vhdl` (`scripts/check_core_identical.sh`).
+- [x] `rtl/core` = `miriv/vhdl`, reformatted only: token-identical, no longer byte-identical
+      (`scripts/check_core_identical.sh`, `docs/notes/code-style.md`).
 - [x] Portable SoC devices in `rtl/soc` (no Altera IP).
 - [x] miriv unit benches run in GHDL (`sim/unit/run.sh`); stale references are marked XFAIL.
 - [x] Vivado non-project flow; timing met at 75 MHz (WNS +0.633 ns, 2365 LUT, 8 BRAM tiles).
@@ -66,15 +67,15 @@ See `docs/notes/status.md` for the detailed log. Short version:
 
 ## Layout
 ```
-rtl/core/        miriv core, verbatim (DO NOT EDIT without logging in docs/notes/core-deviations.md)
+rtl/core/        miriv core, reformatted only (DO NOT change the code without logging in docs/notes/core-deviations.md)
 rtl/soc/         devices: ram (BRAM, textio init), uart, counter (mtime), delay, sync, fifo, jtag_mem (loader)
 rtl/{core,soc,sim}.f   source lists in analysis order, used by GHDL and by Vivado
 sim/             GHDL: Makefile, tb/tb_cpu.vhd, tb/jtag_bfm_pkg.vhd, regress.sh, regress.list, golden/ (*.hw.txt = board), unit/
 fpga/basys3/     top_basys3.vhd, basys3.xdc, build.tcl, program.tcl, project.tcl, Makefile,
                  jtag_lib.tcl + server.tcl + striv-session (loader session), load.tcl, peek.tcl (one-shot)
 sw/              asm/, c/, freertos/ (from miriv/software), toolchain.mk, c/host/ (host reference builds)
-scripts/         uart_capture.py, check_core_identical.sh
-docs/notes/      memory files: status, toolchain, hardware, porting, jtag-loader, miriv-bugs, unit-tests
+scripts/         uart_capture.py, check_core_identical.sh, format_vhdl.sh + vhdl_tokens.py (code style)
+docs/notes/      memory files: status, toolchain, hardware, porting, jtag-loader, miriv-bugs, unit-tests, code-style
 README.md        public introduction: origin, quick start, layout, guide to the documentation (keep in step with this file)
 ```
 
@@ -94,10 +95,12 @@ README.md        public introduction: origin, quick start, layout, guide to the 
 - Vivado flags a latch in `alu.vhd` (miriv bug B1). `build.tcl` allows it and fails on any other latch.
 
 ## How to run (details in SKILLS.md)
+- After editing VHDL in `rtl/`: `scripts/format_vhdl.sh` (code style), then `scripts/check_core_identical.sh`
 - Unit benches: `sim/unit/run.sh`
 - Program sim: `make -C sw/c helloworld && make -C sim run PROG=c/helloworld`
 - Regression: `sim/regress.sh`
 - Loader bitstream (once): `make -C fpga/basys3 loader-bit`
+- `hw_regress.sh` and `make run` need /dev/ttyUSB1 free: an open minicom takes the bytes and every capture is empty
 - Board run: `make -C fpga/basys3 run PROG=c/helloworld` (loads over JTAG; `load` = without capture).
   The first load starts a background Vivado session; `make -C fpga/basys3 session-stop` ends it
 - Interactive: `minicom -D /dev/ttyUSB1 -b 115200` in one terminal, `make -C fpga/basys3 load PROG=...`

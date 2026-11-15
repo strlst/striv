@@ -27,7 +27,7 @@ open-source GHDL.
 ## Where it stands
 
 The port follows one rule: reproduce miriv exactly first, improve afterwards. The core in
-`rtl/core` is still byte-identical to the original; everything Altera-specific around it
+`rtl/core` is still the original code, only reformatted; everything Altera-specific around it
 (memories, FIFO, PLL, JTAG access) was rewritten portably or for Xilinx.
 
 - **Runs on the board.** Ten test programs, including a preemptive FreeRTOS demo, pass on
@@ -96,6 +96,7 @@ and these files are what keeps that work consistent from one session to the next
 | `docs/notes/jtag-loader.md` | The JTAG program loader: protocol, host tools, loader session |
 | `docs/notes/hardware.md` | Basys 3 specifics: pins, clocking, UART, timing results |
 | `docs/notes/toolchain.md` | The RISC-V GCC used and how to install it |
+| `docs/notes/code-style.md` | The VHDL code style and the script that applies it |
 | `docs/notes/unit-tests.md` | State of the unit benches taken over from miriv |
 | `docs/notes/miriv-bugs.md` | Suspected bugs in the original design, with evidence |
 

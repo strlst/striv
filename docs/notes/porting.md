@@ -3,7 +3,7 @@
 ## Mapping of miriv files
 | miriv | striv | change |
 |-------|-------|--------|
-| `vhdl/**` | `rtl/core/**` | none (byte-identical, `*.bak` dropped) |
+| `vhdl/**` | `rtl/core/**` | formatting only (token-identical, see `code-style.md`; `*.bak` dropped) |
 | `quartus/top.vhd`, `pll_altera.vhd` | `fpga/basys3/top_basys3.vhd` | MMCME2_BASE 100->75 MHz (VCO 900 MHz /12); reset sync (btnC or !locked); btnU -> ext_irq through `sync`; LEDs |
 | `bootloader.qxp` (netlist), `bootloader/{top,devices}.vhd` | `rtl/soc/devices.vhd` | merged sim/hw devices; JTAG loader optional (`JTAG_LOADER`); generics `MEM_ADR_WIDTH`, `TICK_CYCLES`, `UART_SIM`; rx/tx ports |
 | `bootloader/ram.vhd` (altsyncram), `bootloader_sim/src/ram.vhd` | `rtl/soc/ram.vhd` | one model for sim and synth; BRAM inference (byte-write template); textio init. Read register no longer reset to 'X' |

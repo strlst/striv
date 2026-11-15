@@ -1,5 +1,21 @@
 # Status log (newest first)
 
+## 2026-11-15 (late): VHDL code style applied to rtl/core and rtl/soc (not a goal)
+- `scripts/format_vhdl.sh` (GHDL's `ghdl fmt` + `scripts/vhdl_tokens.py`): 2-space indentation, reserved
+  words in lower case, no parentheses around if/elsif conditions, no tabs. See `code-style.md`.
+- 49 files reformatted. `rtl/core` is no longer byte-identical to `miriv/vhdl` but token-identical;
+  `scripts/check_core_identical.sh` now checks that.
+- No behaviour change, checked four ways: token comparison of every file with its original;
+  `sim/regress.sh` and `JTAG=1 sim/regress.sh` 10/10 with the same cycle counts as before; unit benches
+  13 pass + 4 XFAIL; loader bitstream rebuilt with identical figures (2484 LUT, 1264 FF, 8 BRAM,
+  WNS +0.376 ns, WHS +0.059 ns, 32 known latches).
+- Board: verified loads (read-back) of FreeRTOS and helloworld on the new bitstream pass. `hw_regress.sh`
+  could not judge the UART output: the owner's minicom was open on /dev/ttyUSB1 and took the bytes
+  (all ten captures empty). Rerun it with the port free.
+- Strict VHDL-2008 (GHDL without `-frelaxed`): everything passes except the shared variable in
+  `rtl/soc/ram.vhd` (Vivado's dual-port block RAM template). Left as it is; changing it is a design change.
+- GHDL gotcha: `ghdl fmt` 6.0.0 fails on `when <constant array> =>`; worked around in the script.
+
 ## 2026-11-15 (night): README, repository goes public
 - `README.md` written (origin, state, quick start, layout, guide to the docs, third-party code).
 - Remote: https://github.com/strlst/striv (`origin`, over SSH). No licence file chosen yet (owner's decision).
