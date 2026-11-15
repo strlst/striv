@@ -72,6 +72,7 @@ fpga/basys3/     top_basys3.vhd, basys3.xdc, build.tcl, program.tcl, project.tcl
 sw/              asm/, c/, freertos/ (from miriv/software), toolchain.mk, c/host/ (host reference builds)
 scripts/         uart_capture.py, check_core_identical.sh
 docs/notes/      memory files: status, toolchain, hardware, porting, jtag-loader, miriv-bugs, unit-tests
+README.md        public introduction: origin, quick start, layout, guide to the documentation (keep in step with this file)
 ```
 
 ## Key facts (things that are easy to get wrong)

@@ -13,7 +13,7 @@ not need `miriv/`). Run with `sim/unit/run.sh [test...]`.
 | wb | XFAIL (3 vectors) | The bench expects `WBS_OPC` to produce old_pc+4 in wb. The RTL no longer handles `WBS_OPC` in wb (the link value comes through `aluresult`; `WBS_OPC` is never used) |
 
 Next step (not part of goal 1): regenerate the stale references from the
-current RTL after review, or replace these benches with riscv-tests (goal 3).
+current RTL after review, or replace these benches with riscv-tests (goal 4).
 
 `jtag_mem` is a striv bench (not from miriv): the JTAG loader inside `devices`, driven by
 `sim/tb/jtag_bfm_pkg.vhd`. PASS.

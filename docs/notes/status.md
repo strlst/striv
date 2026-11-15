@@ -1,5 +1,9 @@
 # Status log (newest first)
 
+## 2026-11-15 (night): README, repository goes public
+- `README.md` written (origin, state, quick start, layout, guide to the docs, third-party code).
+- Remote: https://github.com/strlst/striv (`origin`, over SSH). No licence file chosen yet (owner's decision).
+
 ## 2026-11-15 (evening): goal 3 reached, loads take about 0.1 s
 - Loader session: a Vivado process kept open (`fpga/basys3/server.tcl`, client `striv-session`),
   used by `make load|run|peek`. Warm load about 0.1 s wall-clock (was about 13 s); the first load

@@ -1,0 +1,105 @@
+# striv
+
+A 32-bit RISC-V processor in VHDL, running on a Digilent Basys 3 FPGA board.
+
+striv is the revival of **miriv**, a processor I wrote as my bachelor project. miriv
+targeted Altera Cyclone IV boards (DE2-115, DE0-Nano) with Quartus and ModelSim. This
+repository ports it to a Xilinx Artix-7 (Basys 3, XC7A35T) with Vivado, and replaces the
+simulation flow with the open-source GHDL.
+
+| | |
+|---|---|
+| ISA | RV32IM + Zicsr, machine mode only |
+| Pipeline | 5 stages (fetch, decode, execute, memory, write-back) with forwarding |
+| Traps | M-mode exceptions and interrupts, CLINT-style timer (`mtime` / `mtimecmp`), one external interrupt |
+| Memory | 16 KiB instruction + 16 KiB data in block RAM, separate ports |
+| Peripherals | UART (115200 8N1), timer, JTAG program loader |
+| Clock | 75 MHz on the Basys 3 (about 2400 LUTs, 8 block RAMs) |
+| Software | bare-metal C and assembly, FreeRTOS 10.4.6 demo |
+
+## Where it stands
+
+The port follows one rule: reproduce miriv exactly first, improve afterwards. The core in
+`rtl/core` is still byte-identical to the original; everything Altera-specific around it
+(memories, FIFO, PLL, JTAG access) was rewritten portably or for Xilinx.
+
+- **Runs on the board.** Ten test programs, including a preemptive FreeRTOS demo, pass on
+  real hardware and produce the same output in simulation.
+- **Programs load over JTAG.** One fixed bitstream; a new program is written into the
+  memories over the board's own USB cable in about 0.1 s, without re-synthesis.
+- **Next:** the full `riscv-tests` suite, CI, then a look at whether Linux is feasible
+  on this board. Bugs found in the original are logged, not yet fixed
+  (`docs/notes/miriv-bugs.md`).
+
+## Quick start
+
+You need [GHDL](https://github.com/ghdl/ghdl) 6.0 or newer, a 32-bit RISC-V GCC
+(`riscv-none-elf-*`, see `docs/notes/toolchain.md`), perl and python3. The board flow
+also needs Vivado 2023.2 and a Basys 3.
+
+Simulation only:
+
+```sh
+make -C sw/c helloworld                  # build a program
+make -C sim run PROG=c/helloworld        # run it in GHDL, UART output on the terminal
+sim/regress.sh                           # all programs against their golden outputs
+sim/unit/run.sh                          # unit benches of the core
+```
+
+On the board:
+
+```sh
+make -C fpga/basys3 loader-bit           # build the bitstream, once (3 to 5 minutes)
+make -C fpga/basys3 run PROG=c/helloworld   # load over JTAG and show the UART output
+fpga/basys3/hw_regress.sh                # all programs on the board
+```
+
+The first load starts a Vivado session in the background that later loads reuse;
+`make -C fpga/basys3 session-stop` ends it. To watch the UART yourself, keep
+`minicom -D /dev/ttyUSB1 -b 115200` open in a second terminal and use `load` in place
+of `run`.
+
+`SKILLS.md` has the full procedures and how to check each result.
+
+## Repository layout
+
+```
+rtl/core/      the miriv core, unchanged
+rtl/soc/       devices around it: block RAM, UART, timer, JTAG loader
+rtl/*.f        source lists, shared by GHDL and Vivado
+sim/           GHDL testbench, program regression with golden outputs, unit benches
+fpga/basys3/   top level, constraints, Vivado Tcl scripts, JTAG loading tools
+sw/            test programs: asm/, c/, freertos/
+scripts/       UART capture, core identity check
+docs/notes/    working notes (see below)
+```
+
+## Documentation
+
+The documentation is written as working memory for whoever picks the project up next,
+human or AI assistant. Much of the port was done together with an AI coding assistant,
+and these files are what keeps that work consistent from one session to the next.
+
+| File | Content |
+|---|---|
+| `AGENTS.md` | Start here. Goals and their order, project rules, current status, facts that are easy to get wrong |
+| `SKILLS.md` | Step-by-step procedures: build software, simulate, run the regressions, build a bitstream, run on the board |
+| `docs/notes/status.md` | Log of what was done and measured, newest first |
+| `docs/notes/porting.md` | Which miriv file became which striv file, and what changed |
+| `docs/notes/jtag-loader.md` | The JTAG program loader: protocol, host tools, loader session |
+| `docs/notes/hardware.md` | Basys 3 specifics: pins, clocking, UART, timing results |
+| `docs/notes/toolchain.md` | The RISC-V GCC used and how to install it |
+| `docs/notes/unit-tests.md` | State of the unit benches taken over from miriv |
+| `docs/notes/miriv-bugs.md` | Suspected bugs in the original design, with evidence |
+
+## Origin and third-party code
+
+The core, the SoC devices and most test programs come from the miriv bachelor project.
+The original Altera sources and the thesis are not part of this repository. Some files
+have other origins and keep their own notices:
+
+- `sw/freertos/source/`: FreeRTOS kernel V10.4.6 (MIT licence), with a port for this processor.
+- `sw/c/md5*`: MD5 implementation by L. Peter Deutsch (Aladdin Enterprises, zlib-style licence).
+- `sw/c/multiply*`, `towers.c`, `sort.c`, `matmul.c`: based on or inspired by the
+  [riscv-tests](https://github.com/riscv-software-src/riscv-tests) benchmarks.
+- `rtl/soc/sync.vhd`: synchronizer from TU Wien, ECS group.
