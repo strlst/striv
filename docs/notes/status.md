@@ -1,5 +1,52 @@
 # Status log (newest first)
 
+## 2026-11-18: B10 and B13 fixed, spec-compliant trap entry / mret (core deviation D2)
+- Diff (4 files in `rtl/core/osext`) reviewed and approved by the owner before it went in; see `core-deviations.md` D2.
+- riscv-tests: `rv32mi-sbreak` passes; `rv32mi-ma_fetch` now fails test 2 instead of hanging (B9). 61 passed,
+  4 expected failures, 0 unexpected, in GHDL and on the board. `rv32mi-scall` takes 4 cycles more (MPP reads M,
+  so the test takes its M-mode branch).
+- Directed tests (scratch, not in the repo): MIE/MPIE/MPP on reset, trap entry and mret, a pending timer
+  interrupt held back by MIE = 0 and taken on the first instruction after mret, ebreak nested in an ecall
+  handler with software save/restore of mepc/mstatus. Pass on D2, fail on the previous core.
+- Interrupt sweep (one external-interrupt pulse at each of 801 cycles around an ecall loop): D2 classifies every
+  position exactly like the previous core, so removing `trapped_reg` opened no window. The sweep uncovered
+  B14 and B15 (pre-existing, logged).
+- Program regressions direct and with `JTAG=1`: 10/10, cycle counts unchanged. Unit benches 13 + 4 XFAIL after
+  updating the `csr` (5 vectors) and `trap` (15 vectors) references to spec behaviour; the trap values were
+  computed from the spec rule.
+- Board: `hw_riscv_tests.sh` 61/4; `hw_regress.sh` 10/10 after the expected golden change of `c/inttest`
+  (`old mstatus: 0 -> 6144`, `new mstatus: 8 -> 6152`, i.e. MPP = 11; nothing else in the output changed).
+- Loader bitstream: WNS +0.284 ns (critical path still the multiplier, as before: placement variation),
+  WHS +0.057 ns, 32 known latches, 0 critical warnings, 8 BRAM; 2557 LUT (+49), 1334 FF (-30). Register-level
+  comparison against a baseline built from the commit before: +`mstatus[7]` in csr, +`trapop.mstatus[7]` in the
+  MEM pipeline register, -`trapped_reg`; the rest is Vivado's `_replica` copies of the multiplier operands
+  (68 before, 37 now).
+
+## 2026-11-18: B10 redirected by the owner
+- The "second enable" candidate for B10 is rejected: the owner wants a spec-compliant implementation, with
+  B13 (MPIE) in the same change and `trapped_reg` removed; interrupts masked by `mstatus.MIE` alone.
+- The FreeRTOS port already expects spec behaviour: it saves `mstatus` "for the MPIE bit" and builds each
+  task's initial `mstatus` with MPIE|MPP (0x1880). Today those bits are dropped by `MSTATUS_MASK`.
+
+## 2026-11-16: planning B10 and B8 (nothing changed in the core yet)
+- Owner's order: B10 before B8, because with a B8 fix `rv32mi-shamt` traps correctly and then hangs in the
+  handler's `ecall` (B10).
+- **B10 root cause:** `osext_mem.vhd` passes `enable => not (cooldown or trapped_reg)` to the trap unit, and
+  `trap.vhd` gates exceptions and interrupts alike with it. `trapped_reg` stays set from a trap until `mret`,
+  so no exception is taken inside a handler.
+- **B10 candidate (tried on scratch copies only):** second enable input on `trap.vhd`; exceptions use
+  `not cooldown`, interrupts keep `not (cooldown or trapped_reg)`. 5 changed lines in `trap.vhd`, 2 in
+  `osext_mem.vhd`. Result in GHDL: `rv32mi-sbreak` passes, `rv32mi-ma_fetch` fails test 2 instead of hanging,
+  all other riscv-tests as before, FreeRTOS demo output and cycle count unchanged (104555).
+- **B8 candidate (scratch only):** in `decode.vhd` `OPC_OP_IMM`, funct3 001 requires funct7 = 0000000, funct3 101
+  requires 0000000 (SRLI) or 0100000 (SRAI), everything else sets `exc_illegal`. With both candidates
+  `rv32mi-shamt` passes. Directed test (8 reserved encodings, 5 legal shifts) passes.
+- New findings logged in `miriv-bugs.md`: B11 (illegal instructions still write rd), B12 (OP funct7), B13
+  (mstatus without MPIE/MPP; mret always sets MIE).
+- Note on the test environment: it decides pass/fail from `a0`, upstream's env/p from TESTNUM (gp). The
+  PASS/FAIL macros set both, so results agree; `rv32mi-scall` passes through the environment's ecall path in
+  both, as its source says.
+
 ## 2026-11-15 (night): B7 fixed, mscratch is a read/write register (core deviation D1)
 - `rtl/core/osext/csr.vhd`: the `MSCRATCH_ADR` branch reads and writes `mscratch` like `mtvec` (2 statements
   in place of `null`). Planned and approved by the owner first. Diff and scope: `core-deviations.md` D1.

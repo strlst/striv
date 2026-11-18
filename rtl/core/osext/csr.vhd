@@ -49,7 +49,9 @@ architecture rtl of csr is
   constant ZERO_REG : data_type_reg_t := (ZERO_DATA, ZERO_DATA);
   constant ZERO_DATA : data_type := (others => '0');
   constant IMPLEMENTED_INTERRUPTS_MASK : data_type := (INT_CODE_M_EXTERNAL|INT_CODE_M_TIMER|INT_CODE_M_SOFTWARE => '1', others => '0');
-  constant MSTATUS_MASK : data_type := (MS_MIE => '1', others => '0');
+  constant MSTATUS_MASK : data_type := (MS_MIE | MS_MPIE => '1', others => '0');
+  -- mstatus.MPP can only hold M (11) on an M-mode-only hart
+  constant MSTATUS_MPP_M : data_type := (12 downto 11 => '1', others => '0');
   constant MEPC_MASK : data_type := (PC_WIDTH - 1 downto 2 => '1', others => '0');
 
   -- array of registers for counters and such
@@ -385,7 +387,8 @@ begin
           -- read-only
         when MSTATUSH_ADR => readdata <= read_csr(mstatush, csrread);
         when MSTATUS_ADR =>
-          readdata <= read_csr_with_wb(mstatus.reg, wbtrapop.mstatus.data, csrread, wbtrapop.mstatus.write) and MSTATUS_MASK;
+          readdata <= (read_csr_with_wb(mstatus.reg, wbtrapop.mstatus.data, csrread, wbtrapop.mstatus.write) and MSTATUS_MASK)
+            or (MSTATUS_MPP_M and (MSTATUS_MPP_M'range => csrread));
           mstatus.regnext <= write_csr(op, mstatus.reg, writedata, csrwrite) and MSTATUS_MASK;
         when MIE_ADR =>
           -- only mie.MEIE, mie.MTIE and mie.MSIE non read-only zero
@@ -449,6 +452,7 @@ begin
     -- in case writeback signals an override of CSR values
     if wbtrapop.mstatus.write = '1' then
       mstatus_mie_next <= wbtrapop.mstatus.data(MS_MIE);
+      mstatus.regnext(MS_MPIE) <= wbtrapop.mstatus.data(MS_MPIE);
     end if;
     if wbtrapop.mcause.write = '1' then
       mcause.regnext <= wbtrapop.mcause.data;

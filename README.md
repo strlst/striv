@@ -35,11 +35,11 @@ JTAG access) was rewritten portably or for Xilinx.
   real hardware and produce the same output in simulation.
 - **Programs load over JTAG.** One fixed bitstream; a new program is written into the
   memories over the board's own USB cable in about 0.1 s, without re-synthesis.
-- **Passes the upstream ISA tests.** 60 of the 65 applicable
+- **Passes the upstream ISA tests.** 61 of the 65 applicable
   [riscv-tests](https://github.com/riscv-software-src/riscv-tests) (rv32ui, rv32um, rv32mi) pass
-  in simulation and on the board; the other five are understood and listed
+  in simulation and on the board; the other four are understood and listed
   (`docs/notes/riscv-tests.md`).
-- **Next:** fix the remaining three core gaps those tests found, then CI and a look at whether Linux is
+- **Next:** fix the remaining two core gaps those tests found, then CI and a look at whether Linux is
   feasible on this board. Bugs found in the original are logged, not yet fixed
   (`docs/notes/miriv-bugs.md`).
 

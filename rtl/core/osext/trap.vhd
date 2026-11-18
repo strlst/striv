@@ -108,19 +108,19 @@ begin
     -- default assignment to only base
     pc_out <= base;
 
-    -- machine status global interrupt enable register bit
-    -- represents whether or not pipeline is currently trapped for this implementation
+    -- machine status interrupt-enable stack (privileged spec, mstatus):
+    -- trap entry: MPIE <= MIE, MIE <= 0; mret: MIE <= MPIE, MPIE <= 1
     -- default assignment to all original mstatus bits
     wbtrapop.mstatus.data <= trapop.mstatus;
     wbtrapop.mstatus.write <= '0';
-    -- when enabled: raise_trap needs to go high for mie bit to go low
-    -- when disabled: mret needs to go high for mie bit to go high again
-    if mstatus_mie = '1' then
-      wbtrapop.mstatus.data(MS_MIE) <= not raise_trap;
-      wbtrapop.mstatus.write <= raise_trap;
-    else
-      wbtrapop.mstatus.data(MS_MIE) <= trapop.mret;
-      wbtrapop.mstatus.write <= trapop.mret;
+    if raise_trap = '1' then
+      wbtrapop.mstatus.data(MS_MPIE) <= trapop.mstatus(MS_MIE);
+      wbtrapop.mstatus.data(MS_MIE) <= '0';
+      wbtrapop.mstatus.write <= '1';
+    elsif trapop.mret = '1' then
+      wbtrapop.mstatus.data(MS_MIE) <= trapop.mstatus(MS_MPIE);
+      wbtrapop.mstatus.data(MS_MPIE) <= '1';
+      wbtrapop.mstatus.write <= '1';
     end if;
 
     -- default assignment

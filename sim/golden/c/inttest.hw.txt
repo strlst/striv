@@ -4,8 +4,8 @@ integer multiply/divide extension enabled
 XLEN=32
 old mtvec: 0
 new mtvec: 1073742216
-old mstatus: 0
-new mstatus: 8
+old mstatus: 6144
+new mstatus: 6152
 an exception has occurred
 handler for interrupt/exception unregistered
 old mie: 0

@@ -22,7 +22,7 @@ XC7A35T-1CPG236C)** with **Vivado 2023.2**, and simulates with **GHDL**.
    much as the JTAG scans instead of about 13 s of Vivado start-up.  (reached, see Status)
 4. Widen verification to the full `riscv-tests` suite.  <- IN PROGRESS: the suite runs; the goal is reached
    once the four core gaps B7-B10 are fixed, **one at a time**, so that every built test passes
-   (order: B7 first). `fence_i` stays skipped until Zifencei gets implemented some time later.
+   (order: B7 and B10 done, then B8, B9). `fence_i` stays skipped until Zifencei gets implemented some time later.
 5. CI on GitHub where it fits (GHDL sim and sw builds; no Vivado in CI).
 6. Evaluate whether Linux is feasible on striv on a Basys 3.
 7. Maybe move to SystemVerilog once the port is mature.
@@ -67,13 +67,16 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - [x] **Loader session** (`fpga/basys3/striv-session`, `server.tcl`): Vivado stays open, a load takes about
       0.1 s (first one about 10 s); `hw_regress.sh` 10/10 in 1.5 min. **Goal 3 reached.**
 - [x] **riscv-tests** (`docs/notes/riscv-tests.md`): upstream rv32ui, rv32um, rv32mi as a pinned submodule with a striv
-      environment; 60 pass, 5 expected failures (2 allowed by the spec, 3 core bugs B8-B10; B7 fixed), identical in
+      environment; 61 pass, 4 expected failures (2 allowed by the spec, 2 core bugs B8, B9; B7, B10 fixed), identical in
       `sim/riscv_tests.sh`, with `JTAG=1`, and on the board (`fpga/basys3/hw_riscv_tests.sh`). Goal 4 stays open until B7-B10 are fixed.
 - Open (miriv-bugs.md): B1 ALU latch, B2 timer off-by-one, B5 putnumberhex overflow, B6 FreeRTOS demo stacks,
-  B8 slli shamt[5] legal, B9 no misaligned-fetch exception, B10 ecall lost after ebreak.
-- Core deviations from miriv so far: D1 mscratch read/write (`docs/notes/core-deviations.md`).
-- Next: fix B8, then B9, B10 (B7 is done), each as its own reviewed change (`docs/notes/core-deviations.md`). Fixing the logged bugs happens as
-  documented deviations, when the owner asks.
+  B8 slli shamt[5] legal, B9 no misaligned-fetch exception.
+- Core deviations from miriv so far: D1 mscratch read/write, D2 spec trap entry/mret with MPIE, no `trapped_reg`
+  (`docs/notes/core-deviations.md`).
+- Also logged, not scheduled: B11 illegal instructions still write rd, B12 OP funct7 not fully decoded,
+  B14 interrupted instruction runs twice, B15 interrupt pulse lost during a flush (B11/B14 likely one cause).
+- Next: fix B8 (candidate diff in `status.md`, 2026-11-16), then B9, each as its own reviewed change
+  (`docs/notes/core-deviations.md`). Fixing the other logged bugs happens as documented deviations, when the owner asks.
 
 ## Layout
 ```
@@ -104,7 +107,8 @@ README.md        public introduction: origin, quick start, layout, guide to the 
 - JTAG loader: host address 0x0000 = DMEM, 0x1000 = IMEM, 0x3FFF = control (bit 0 = run). The address
   scan must carry the key (0x2A5C3 << 14); Vivado scans the USER registers on its own, and without
   the key those scans corrupted memory. End host scripts with disarm + BYPASS.
-- `mtval` is read-only zero (allowed by the spec; striv never sets it).
+- `mtval` is read-only zero (allowed by the spec; striv never sets it). `mstatus`: MIE, MPIE writable, MPP reads 11.
+  Trap handlers must save `mepc`/`mstatus` before anything that can trap (spec behaviour since D2).
 - Vivado flags a latch in `alu.vhd` (miriv bug B1). `build.tcl` allows it and fails on any other latch.
 
 ## How to run (details in SKILLS.md)

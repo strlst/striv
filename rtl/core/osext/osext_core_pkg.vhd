@@ -13,6 +13,7 @@ package osext_core_pkg is
 
   -- csr bit alias positions
   constant MS_MIE : integer := 3;
+  constant MS_MPIE : integer := 7;
 
   -- types for the interfaces
   subtype csr_adr_type    is std_logic_vector(CSR_WIDTH - 1 downto 0);

@@ -29,7 +29,6 @@ architecture rtl of osext_mem is
   signal osext_memop_reg : osext_mem_op_type;
 
   -- trap
-  signal trapped_reg, trapped_next : std_logic;
   signal cooldown_reg, cooldown_next : integer range 0 to 3;
   signal cooldown : std_logic;
   signal trapop : trap_op_type;
@@ -41,7 +40,8 @@ begin
 
   trap_inst : entity work.trap
     port map (
-      enable   => not (cooldown or trapped_reg),
+      -- no trap on an mret (it changes pc and mstatus itself)
+      enable   => not (cooldown or osext_memop_reg.trapop.mret),
       trapop   => trapop,
       pc_in    => os_out.pc_old_reg,
 
@@ -56,12 +56,10 @@ begin
     if res_n = '0' then
       osext_memop_reg <= OSEXT_MEM_NOP;
       cooldown_reg <= 0;
-      trapped_reg <= '0';
     elsif rising_edge(clk) then
       if stall = '0' then
         osext_memop_reg <= osext_mem_op;
         cooldown_reg <= cooldown_next;
-        trapped_reg <= trapped_next;
       end if;
       if flush = '1' then
         osext_memop_reg <= OSEXT_MEM_NOP;
@@ -73,9 +71,6 @@ begin
   cooldown_next <= 3 when flush = '1' else
     cooldown_reg - 1 when cooldown_reg > 0 else
     cooldown_reg;
-  trapped_next <= not osext_memop_reg.trapop.mret when trapped_reg = '1' else
-    --raise_trap and not osext_memop_reg.trapop.int_vec(INT_CODE_M_SOFTWARE) when trapped_reg = '0';
-    raise_trap when trapped_reg = '0';
 
   trapop.mret <= osext_memop_reg.trapop.mret;
   trapop.mstatus <= osext_memop_reg.trapop.mstatus;

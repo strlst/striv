@@ -15,5 +15,4 @@ rv32mi-pmpaddr   xfail  PMP is optional and not implemented; pmpaddr0 reads 0
 
 # conformance gaps of the core (miriv-bugs.md)
 rv32mi-shamt     xfail  B8: slli with shamt[5] set is not an illegal instruction on RV32 (test 3)
-rv32mi-ma_fetch  xfail  B9: no instruction-address-misaligned exception; the test hangs
-rv32mi-sbreak    xfail  B10: after a breakpoint trap, an ecall in the handler does not trap; the test hangs
+rv32mi-ma_fetch  xfail  B9: no instruction-address-misaligned exception (test 2)
