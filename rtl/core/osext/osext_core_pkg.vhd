@@ -24,6 +24,7 @@ package osext_core_pkg is
   constant INT_CODE_M_SOFTWARE       : integer := 3;
   constant INT_CODE_M_TIMER          : integer := 7;
   constant INT_CODE_M_EXTERNAL       : integer := 11;
+  constant EXC_CODE_INSTR_MISALIGNED : integer := 0;
   constant EXC_CODE_ILLEGAL_INSTR    : integer := 2;
   constant EXC_CODE_BREAKPOINT       : integer := 3;
   constant EXC_CODE_LOAD_MISALIGNED  : integer := 4;

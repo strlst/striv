@@ -143,7 +143,7 @@ begin
     end if;
   end process;
 
-  pc_new_out <= to_pc_type(std_logic_vector(signed(pc_reg) + signed(op_reg.imm))) when op_reg.alusrc3 = '0' else to_pc_type(std_logic_vector(signed(op_reg.imm) + signed(readdata1_act)));
+  pc_new_out <= to_pc_type(std_logic_vector(signed(pc_reg) + signed(op_reg.imm))) when op_reg.alusrc3 = '0' else to_pc_type(std_logic_vector(signed(op_reg.imm) + signed(readdata1_act)) and not X"00000001");
 
   pc_old_out <= pc_reg;
   wrdata <= readdata2_act;

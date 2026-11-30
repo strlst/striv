@@ -151,6 +151,7 @@ package osext_op_pkg is
     record
     pc_new_out : pc_type;
     pcsrc : std_logic;
+    kill_wb : std_logic;
   end record;
 
 end package;

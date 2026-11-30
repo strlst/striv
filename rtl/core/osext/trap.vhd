@@ -26,6 +26,7 @@ end trap;
 architecture rtl of trap is
   signal raise_trap : std_logic := '0';
 
+  signal raise_exc_instr_misaligned : std_logic := '0';
   signal raise_exc_illegal_instr : std_logic := '0';
   signal raise_exc_breakpoint : std_logic := '0';
   signal raise_exc_load_misaligned : std_logic := '0';
@@ -52,6 +53,7 @@ architecture rtl of trap is
   alias mtvec_mode : std_logic_vector(1 downto 0) is trapop.mtvec(1 downto 0);
 
   -- trapop.exc_vec
+  alias exc_instr_misaligned : std_logic is trapop.exc_vec(EXC_CODE_INSTR_MISALIGNED);
   alias exc_illegal_instr : std_logic is trapop.exc_vec(EXC_CODE_ILLEGAL_INSTR);
   alias exc_breakpoint : std_logic is trapop.exc_vec(EXC_CODE_BREAKPOINT);
   alias exc_load_misaligned : std_logic is trapop.exc_vec(EXC_CODE_LOAD_MISALIGNED);
@@ -69,6 +71,7 @@ begin
 
   -- signal for checks whether any trap was caused at all
   raise_trap <=
+    raise_exc_instr_misaligned or
     raise_exc_illegal_instr or
     raise_exc_breakpoint or
     raise_exc_load_misaligned or
@@ -80,6 +83,7 @@ begin
 
   -- exception signals
   -- NOTE: we ignore exceptions and interrupts while enabled
+  raise_exc_instr_misaligned <= exc_instr_misaligned and enable;
   raise_exc_illegal_instr    <= exc_illegal_instr and enable;
   raise_exc_breakpoint       <= exc_breakpoint and enable;
   raise_exc_load_misaligned  <= exc_load_misaligned and enable;
@@ -156,6 +160,13 @@ begin
       wbtrapop.mcause.data(data_type'high - 1 downto 0) <= std_logic_vector(to_unsigned(EXC_CODE_ILLEGAL_INSTR, 31));
       wbtrapop.mcause.write <= '1';
       -- avoid trashing valid mepc value when traps are fired in rapid succession
+      wbtrapop.mepc.data(pc_type'high downto pc_type'low) <= pc_in;
+      wbtrapop.mepc.write <= '1';
+      choose_exception := true;
+    elsif raise_exc_instr_misaligned = '1' then
+      cause := to_unsigned(EXC_CODE_INSTR_MISALIGNED, 4);
+      wbtrapop.mcause.data(data_type'high - 1 downto 0) <= std_logic_vector(to_unsigned(EXC_CODE_INSTR_MISALIGNED, 31));
+      wbtrapop.mcause.write <= '1';
       wbtrapop.mepc.data(pc_type'high downto pc_type'low) <= pc_in;
       wbtrapop.mepc.write <= '1';
       choose_exception := true;

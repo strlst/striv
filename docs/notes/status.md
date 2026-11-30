@@ -1,5 +1,35 @@
 # Status log (newest first)
 
+## 2026-11-30: B9 and B16 fixed, instruction-address-misaligned exception (core deviation D4); goal 4 reached
+- Owner chose option B (raise cause 0 in MEM, where the jump is resolved) and approved the diff planned below;
+  see `core-deviations.md` D4 (6 files, about 30 lines; includes B16, JALR clears target bit 0).
+- riscv-tests: `rv32mi-ma_fetch` passes. **63 passed, 2 expected failures** (`ma_data`, `pmpaddr`, both allowed by
+  the spec), 0 unexpected, in GHDL, with `JTAG=1`, and on the board. Every built test passes: **goal 4 reached.**
+- Directed test (scratch, not in the repo): 10 trapping jumps/taken branches (jal, jal x0, jalr +2/+3/misaligned
+  base, beq/bne/bge/blt/bgeu/bltu) give mcause 0, mepc = the jump, `rd` unchanged; 4 not-taken branches to a
+  misaligned target do not trap; `jalr` offset 1 leaves link and `auipc` even. Passes on D4 in GHDL and on the
+  board; the previous core fails at its first case. The B8 directed test passes on the board too.
+- Program regressions direct and with `JTAG=1`: 10/10, cycle counts unchanged. Unit benches 13 + 4 XFAIL.
+  `hw_regress.sh` 10/10.
+- Loader bitstream: WNS +0.462 ns, WHS +0.060 ns, 32 known latches, 0 critical warnings, 8 BRAM; 2584 LUT (+42),
+  1333 FF (+36).
+- Owner's order for what follows: B5, then B11 + B14 (every trap cancels the MEM instruction's write-back, built
+  on D4's `kill_wb`), then investigate B1, then B15; B12 stays open; CI (goal 5) after that. Recorded in `AGENTS.md`.
+
+## 2026-11-30: planning B9 (nothing changed in the core yet)
+- Owner's suggestion: carry a cause-0 exception through the core in the osext types. Checked against the spec
+  and `rv32mi-ma_fetch`: the exception belongs to the jump/branch (mepc = the jump, its `rd` not written), not
+  to the fetched target, and only MEM knows both the final target and whether a branch is taken. Fetch can
+  see the target only for a predicted JAL.
+- Candidate (scratch only, 6 files, about 30 lines): `osext_mem` derives `exc_instr_misaligned` from
+  `pc_new_reg(1)` and the branch outcome and feeds `exc_vec(0)` into `trap.vhd` (new cause-0 branch, mepc = the
+  jump); new `osext_mem_in_type.kill_wb` lets `mem.vhd` cancel the jump's link write; `exec.vhd` clears bit 0
+  of the JALR target (B16, needed by `ma_fetch` test 4). Result in GHDL: all riscv-tests pass (63 + 2 allowed
+  failures).
+- Found: `mem.vhd` passes `wbop_reg` to WB even when the instruction in MEM traps, which is the mechanism behind
+  B11 (and probably B14). The candidate cancels the write for cause 0 only; widening it is a separate decision.
+- New: B16 (JALR does not clear target bit 0) in `miriv-bugs.md`.
+
 ## 2026-11-30: B8 fixed, reserved OP-IMM shift encodings are illegal (core deviation D3)
 - Candidate from 2026-11-16 re-checked on a scratch copy, reviewed and approved by the owner; 6 added lines
   in `rtl/core/decode.vhd`, see `core-deviations.md` D3.

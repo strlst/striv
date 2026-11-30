@@ -35,6 +35,7 @@ architecture rtl of osext_mem is
   signal raise_trap : std_logic;
   signal trap_pc : pc_type;
   signal pc_new_intermediate : pc_type;
+  signal exc_instr_misaligned : std_logic;
 
 begin
 
@@ -78,12 +79,23 @@ begin
   trapop.mip <= osext_memop_reg.trapop.mip;
   trapop.mtvec <= osext_memop_reg.trapop.mtvec;
   trapop.int_vec <= osext_memop_reg.trapop.int_vec;
-  trapop.exc_vec <= (EXC_CODE_ILLEGAL_INSTR => osext_memop_reg.trapop.exc_vec(EXC_CODE_ILLEGAL_INSTR),
+  trapop.exc_vec <= (EXC_CODE_INSTR_MISALIGNED => exc_instr_misaligned,
+    EXC_CODE_ILLEGAL_INSTR => osext_memop_reg.trapop.exc_vec(EXC_CODE_ILLEGAL_INSTR),
     EXC_CODE_BREAKPOINT => osext_memop_reg.trapop.exc_vec(EXC_CODE_BREAKPOINT),
     EXC_CODE_LOAD_MISALIGNED => os_out.exc_load,
     EXC_CODE_STORE_MISALIGNED => os_out.exc_store,
     EXC_CODE_M_ENV_CALL => osext_memop_reg.trapop.exc_vec(EXC_CODE_M_ENV_CALL),
     others => '0');
+
+  -- a taken jump or branch to a target that is not four-byte aligned raises
+  -- instruction-address-misaligned on the jump itself (no C extension)
+  exc_instr_misaligned <= os_out.pc_new_reg(1) when os_out.branch_reg = BR_BR else
+    os_out.pc_new_reg(1) and os_out.zero_reg when os_out.branch_reg = BR_CND else
+    os_out.pc_new_reg(1) and not os_out.zero_reg when os_out.branch_reg = BR_CNDI else
+    '0';
+
+  -- the jump that raised it must not write its link register
+  os_in.kill_wb <= raise_trap and exc_instr_misaligned;
 
   -- a misprediction occurs when the prediction does not correspond to the
   -- branch target calculation result

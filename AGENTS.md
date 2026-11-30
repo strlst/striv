@@ -20,10 +20,9 @@ XC7A35T-1CPG236C)** with **Vivado 2023.2**, and simulates with **GHDL**.
    bitstream.  (reached: JTAG loader, see Status)
 3. **Faster program loading.** Keep a Vivado session open across loads, so a load costs about as
    much as the JTAG scans instead of about 13 s of Vivado start-up.  (reached, see Status)
-4. Widen verification to the full `riscv-tests` suite.  <- IN PROGRESS: the suite runs; the goal is reached
-   once the four core gaps B7-B10 are fixed, **one at a time**, so that every built test passes
-   (order: B7, B10, B8 done, then B9). `fence_i` stays skipped until Zifencei gets implemented some time later.
-5. CI on GitHub where it fits (GHDL sim and sw builds; no Vivado in CI).
+4. Widen verification to the full `riscv-tests` suite.  (reached: B7-B10 fixed one at a time, every built test
+   passes except the two the spec allows, see Status). `fence_i` stays skipped until Zifencei gets implemented some time later.
+5. CI on GitHub where it fits (GHDL sim and sw builds; no Vivado in CI). Waits until the open bugs below are dealt with.
 6. Evaluate whether Linux is feasible on striv on a Basys 3.
 7. Maybe move to SystemVerilog once the port is mature.
 
@@ -67,16 +66,24 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - [x] **Loader session** (`fpga/basys3/striv-session`, `server.tcl`): Vivado stays open, a load takes about
       0.1 s (first one about 10 s); `hw_regress.sh` 10/10 in 1.5 min. **Goal 3 reached.**
 - [x] **riscv-tests** (`docs/notes/riscv-tests.md`): upstream rv32ui, rv32um, rv32mi as a pinned submodule with a striv
-      environment; 62 pass, 3 expected failures (2 allowed by the spec, 1 core bug B9; B7, B10, B8 fixed), identical in
-      `sim/riscv_tests.sh`, with `JTAG=1`, and on the board (`fpga/basys3/hw_riscv_tests.sh`). Goal 4 stays open until B9 is fixed.
-- Open (miriv-bugs.md): B1 ALU latch, B2 timer off-by-one, B5 putnumberhex overflow, B6 FreeRTOS demo stacks,
-  B9 no misaligned-fetch exception.
+      environment; 63 pass, 2 expected failures (both allowed by the spec; B7-B10 and B16 fixed), identical in
+      `sim/riscv_tests.sh`, with `JTAG=1`, and on the board (`fpga/basys3/hw_riscv_tests.sh`). **Goal 4 reached.**
+- Open (miriv-bugs.md): B1 ALU latch, B2 timer off-by-one, B5 putnumberhex overflow, B6 FreeRTOS demo stacks.
 - Core deviations from miriv so far: D1 mscratch read/write, D2 spec trap entry/mret with MPIE, no `trapped_reg`,
-  D3 reserved OP-IMM shift encodings are illegal
+  D3 reserved OP-IMM shift encodings are illegal, D4 instruction-address-misaligned exception (raised in MEM) and
+  JALR clears target bit 0
   (`docs/notes/core-deviations.md`).
-- Also logged, not scheduled: B11 illegal instructions still write rd, B12 OP funct7 not fully decoded,
-  B14 interrupted instruction runs twice, B15 interrupt pulse lost during a flush (B11/B14 likely one cause).
-- Next: fix B9 as its own reviewed change (`docs/notes/core-deviations.md`). Fixing the other logged bugs happens as documented deviations, when the owner asks.
+- Also logged (scheduled below, except B12): B11 illegal instructions still write rd, B12 OP funct7 not fully decoded,
+  B14 interrupted instruction runs twice, B15 interrupt pulse lost during a flush (B11/B14 likely one cause: `mem.vhd`
+  passes the trapping instruction's write-back on to WB; D4 cancels it for cause 0 only).
+- Next (owner's order, 2026-11-30; one at a time, each committed on its own; core changes reviewed as usual):
+  1. B5 (software, `putnumberhex`).
+  2. B11 + B14 together: unify trap passing so that **every** trap cancels the write-back of the instruction in MEM,
+     extending D4's `kill_wb` mechanism.
+  3. Investigate B1 (ALU latch).
+  4. Investigate B15 (interrupt pulse lost during a flush). It is the last bug before striv has to stop matching
+     the miriv golden outputs; the owner will decide the options then.
+  B12 stays open for now. Goal 5 (CI) comes after these.
 
 ## Layout
 ```

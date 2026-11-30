@@ -146,7 +146,9 @@ begin
   -- BR_CND: Branch if zero flag is set
   -- BR_CNDI: Branch if zero flag is NOT set
 
-  wbop_out <= wbop_reg;
+  wbop_out.rd <= wbop_reg.rd;
+  wbop_out.write <= wbop_reg.write and not os_in.kill_wb;
+  wbop_out.src <= wbop_reg.src;
   pc_old_out <= pc_old_reg;
   aluresult_out <= aluresult_reg;
 

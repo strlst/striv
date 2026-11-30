@@ -3,14 +3,14 @@
 The upstream ISA tests (`riscv-software-src/riscv-tests`, directory `isa/`) run on striv
 in GHDL and on the board. Result on 2026-11-15, identical in simulation, in simulation
 through the JTAG loader, and on the Basys 3: **59 pass, 6 expected failures, 1 not built**
-(since the B7 fix of the same day: 60 pass, 5 expected failures; since D2 on 2026-11-18: 61 pass, 4; since D3 on 2026-11-30: 62 pass, 3).
+(since the B7 fix of the same day: 60 pass, 5 expected failures; since D2 on 2026-11-18: 61 pass, 4; since D3 on 2026-11-30: 62 pass, 3; since D4 the same day: **63 pass, 2**, goal 4 reached).
 
 ## What runs
 | Suite | Tests | Pass | Notes |
 |-------|-------|------|-------|
 | rv32ui | 41 of 42 | 40 | `fence_i` not built (needs Zifencei); `ma_data` expected failure |
 | rv32um | 8 | 8 | |
-| rv32mi | 16 | 14 | 2 expected failures (`pmpaddr`, `ma_fetch`) |
+| rv32mi | 16 | 15 | `pmpaddr` expected failure |
 
 Not applicable to striv (RV32IM + Zicsr, machine mode only): rv32si (supervisor), rv32ua
 (atomics), rv32uc (compressed), rv32uf/ud (floating point), the Zb*/Zfh/... suites.
@@ -53,10 +53,9 @@ Exit status 1 on an unexpected failure **or an unexpected pass** (XPASS), so
 |------|---------|-------|------|
 | rv32ui-ma_data | unexpected trap | striv raises load/store-address-misaligned; the test needs misaligned accesses to work | no, allowed by the spec |
 | rv32mi-pmpaddr | test 1 | PMP not implemented; `pmpaddr0` reads 0 after writing all ones | no, PMP is optional |
-| rv32mi-ma_fetch | test 2 (hung before D2) | no instruction-address-misaligned exception for a jump to an address with bit 1 set | B9 |
 
-B7 to B10 are in `miriv-bugs.md` with the experiments behind them. B7, B10 and B8 are fixed
-(`rv32mi-csr`, `rv32mi-sbreak`, `rv32mi-shamt` pass); B9 is left. The owner decided to fix
+B7 to B10 are in `miriv-bugs.md` with the experiments behind them. All four are fixed
+(D1-D4; `rv32mi-csr`, `rv32mi-sbreak`, `rv32mi-shamt`, `rv32mi-ma_fetch` pass); fixing B9 also needed B16. The owner decided to fix
 them one at a time (B7 first), each as a reviewed, documented deviation; goal 4 is reached when
 all built tests pass. `fence_i` stays skipped until Zifencei is implemented.
 

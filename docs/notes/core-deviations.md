@@ -116,3 +116,58 @@ register-register instructions) is the same class of bug and stays open.
   result without a trap. Passes on D3, fails at the first reserved encoding on the previous core.
 - Program regressions (direct and through the JTAG loader) with unchanged cycle counts,
   unit benches unchanged, loader bitstream rebuilt, board regressions.
+
+## D4 (2026-11-30): instruction-address-misaligned exception, JALR clears target bit 0 (fixes B9, B16)
+
+**Why.** Unprivileged spec, "Control Transfer Instructions": without the C extension, a taken
+branch or an unconditional jump to a target that is not four-byte aligned raises an
+instruction-address-misaligned exception (mcause 0), "reported on the branch or jump
+instruction, not on the target instruction"; the jump retires nothing, so its `rd` is not
+written. JALR sets bit 0 of its target to zero before that check. miriv had neither: a
+misaligned target was fetched from the word below it (B9), and a JALR target kept bit 0, so
+`pc`, link values and `auipc` results stayed odd from then on (B16, found while prototyping
+B9). riscv-tests `rv32mi-ma_fetch` failed at test 2 (test 4 once B9 alone was fixed).
+
+**Design.** The exception is raised in MEM, where the jump/branch is resolved: `osext_mem`
+sees the final target (`pc_new_reg`), the branch type and the zero flag, just as it sees the
+load/store-misaligned flags. It feeds `exc_vec(0)` into the trap unit, which reports it like
+the other exceptions (`mepc` = the jump = `pc_old_reg`, trap to the `mtvec` base, MIE/MPIE as
+in D2). Fetch was considered (owner's first idea) and rejected: it would report the target,
+and a branch outcome and a JALR target are not known there. Exec was rejected as more wiring
+for the same timing. `mtval` stays read-only zero (allowed; the test accepts it).
+
+**Change** (6 files):
+- `osext_core_pkg.vhd`: constant `EXC_CODE_INSTR_MISALIGNED = 0` (bit 0 of `exc_vec`, unused before).
+- `trap.vhd`: cause 0 handled like the other exceptions (alias, `raise_` signal gated by
+  `enable`, term of `raise_trap`, a branch in the priority chain after illegal instruction
+  that writes mcause 0 and mepc).
+- `osext_mem.vhd`:
+  ```vhdl
+  exc_instr_misaligned <= os_out.pc_new_reg(1) when os_out.branch_reg = BR_BR else
+    os_out.pc_new_reg(1) and os_out.zero_reg when os_out.branch_reg = BR_CND else
+    os_out.pc_new_reg(1) and not os_out.zero_reg when os_out.branch_reg = BR_CNDI else
+    '0';
+  os_in.kill_wb <= raise_trap and exc_instr_misaligned;
+  ```
+  and `exc_vec(EXC_CODE_INSTR_MISALIGNED) => exc_instr_misaligned`.
+- `osext_op_pkg.vhd`: new field `kill_wb` in `osext_mem_in_type`.
+- `mem.vhd`: `wbop_out <= wbop_reg` becomes three field assignments, with
+  `wbop_out.write <= wbop_reg.write and not os_in.kill_wb` (the jump's link write is cancelled).
+- `exec.vhd`, JALR target: `... + signed(readdata1_act)) and not X"00000001")`.
+
+**Scope.** The new exception needs a taken jump/branch with target bit 1 set, which compiled
+code never produces; the JALR change only acts on an odd target. `kill_wb` is limited to
+cause 0: for every other trap the instruction in MEM still writes back, which is the mechanism
+behind B11 (and probably B14); widening it is a separate decision. Cycle counts of all
+programs are unchanged.
+
+**Verification.** `status.md`, entry of the same date.
+- riscv-tests: `rv32mi-ma_fetch` passes; removed from `sim/riscv_tests.list`. Every built
+  test now passes except the two the spec allows to fail (`ma_data`, `pmpaddr`).
+- Directed test (scratch, not in the repo): jal, jalr (+2, +3, misaligned base), jal with
+  rd = x0 and taken beq/bne/bge/blt/bgeu/bltu to a target with bit 1 set trap with mcause 0,
+  mepc = the jump, `rd` unchanged and nothing behind the jump executed; not-taken branches to
+  such a target do not trap; `jalr` with offset 1 does not trap and leaves link and `auipc`
+  results even; aligned jumps still link. Passes on D4, fails at its first case on the previous core.
+- Program regressions (direct and through the JTAG loader), unit benches, loader bitstream,
+  board regressions.
