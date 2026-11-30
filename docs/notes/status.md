@@ -1,5 +1,13 @@
 # Status log (newest first)
 
+## 2026-11-30: B5 fixed (software, `sw/c/util.c` `putnumberhex`)
+- The buffer held 7 hex digits plus the terminator; an 8-digit value wrote `s[-1]`. Now `char s[9]`, `cnt = 8`.
+- Reproduced on the host with `-fsanitize=bounds -fsanitize-trap=bounds` (no ASan runtime here): traps at
+  0x10000000 before, prints all 9 test values (0 ... 0xFFFFFFFF) after. The same test program prints them
+  correctly on striv in GHDL.
+- No program calls `putnumberhex`, and the FreeRTOS demo has its own `util.c`: `sim/regress.sh` 10/10 with
+  unchanged cycle counts, `hw_regress.sh` 10/10.
+
 ## 2026-11-30: B9 and B16 fixed, instruction-address-misaligned exception (core deviation D4); goal 4 reached
 - Owner chose option B (raise cause 0 in MEM, where the jump is resolved) and approved the diff planned below;
   see `core-deviations.md` D4 (6 files, about 30 lines; includes B16, JALR clears target bit 0).

@@ -63,8 +63,8 @@ void putnumbersigned(int num) {
 
 void putnumberhex(unsigned int num) {
         char hexmap[17] = "0123456789ABCDEF";
-	char s[8];
-	int cnt = 7;
+	char s[9];
+	int cnt = 8;
 	s[cnt] = '\0';
 	do {
 		s[--cnt] = hexmap[num % 16];

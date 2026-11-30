@@ -68,7 +68,7 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - [x] **riscv-tests** (`docs/notes/riscv-tests.md`): upstream rv32ui, rv32um, rv32mi as a pinned submodule with a striv
       environment; 63 pass, 2 expected failures (both allowed by the spec; B7-B10 and B16 fixed), identical in
       `sim/riscv_tests.sh`, with `JTAG=1`, and on the board (`fpga/basys3/hw_riscv_tests.sh`). **Goal 4 reached.**
-- Open (miriv-bugs.md): B1 ALU latch, B2 timer off-by-one, B5 putnumberhex overflow, B6 FreeRTOS demo stacks.
+- Open (miriv-bugs.md): B1 ALU latch, B2 timer off-by-one, B6 FreeRTOS demo stacks (B5 fixed 2026-11-30).
 - Core deviations from miriv so far: D1 mscratch read/write, D2 spec trap entry/mret with MPIE, no `trapped_reg`,
   D3 reserved OP-IMM shift encodings are illegal, D4 instruction-address-misaligned exception (raised in MEM) and
   JALR clears target bit 0
@@ -77,8 +77,8 @@ See `docs/notes/status.md` for the detailed log. Short version:
   B14 interrupted instruction runs twice, B15 interrupt pulse lost during a flush (B11/B14 likely one cause: `mem.vhd`
   passes the trapping instruction's write-back on to WB; D4 cancels it for cause 0 only).
 - Next (owner's order, 2026-11-30; one at a time, each committed on its own; core changes reviewed as usual):
-  1. B5 (software, `putnumberhex`).
-  2. B11 + B14 together: unify trap passing so that **every** trap cancels the write-back of the instruction in MEM,
+  1. ~~B5~~ (fixed 2026-11-30).
+  2. **B11 + B14** (current) together: unify trap passing so that **every** trap cancels the write-back of the instruction in MEM,
      extending D4's `kill_wb` mechanism.
   3. Investigate B1 (ALU latch).
   4. Investigate B15 (interrupt pulse lost during a flush). It is the last bug before striv has to stop matching
