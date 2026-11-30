@@ -74,3 +74,45 @@ on `mret`) were updated; the `trap` values were computed from the spec rule and 
 not copied from the new RTL.
 
 **Verification.** `status.md`, entry of the same date.
+
+## D3 (2026-11-30): reserved OP-IMM shift encodings raise illegal instruction (fixes B8)
+
+**Why.** Unprivileged spec, RV32I "Integer Register-Immediate Instructions": on RV32,
+SLLI/SRLI/SRAI encode a 5-bit shamt, and an encoding with imm[5] set is reserved (an
+illegal instruction). Bits 31:25 must be 0000000 for SLLI/SRLI and 0100000 for SRAI. miriv
+looked only at bit 30, so every other funct7 executed as a shift; `slli a0, a0, 32`
+(0x02051513) shifted instead of trapping. riscv-tests `rv32mi-shamt` failed at test 3.
+
+**Change.** `rtl/core/decode.vhd`, process `dec`, `OPC_OP_IMM`, the two shift branches of
+the funct3 `case` (6 added lines, nothing else touched):
+
+```vhdl
+           when "001" =>
+             aluop <= ALU_SLL; --SLLI
+             imm <= (5 to 31 => '0')&instr_reg(rs2_range_t);
++            if funct7 /= "0000000" then
++              exc_illegal <= '1';
++            end if;
+           when "101" =>
+             if instr_reg(30)='0' then
+               ...
+             end if;
++            if funct7 /= "0000000" and funct7 /= "0100000" then
++              exc_illegal <= '1';
++            end if;
+```
+
+**Scope.** Only OP-IMM with funct3 001/101 and a funct7 that the spec reserves. Legal
+shifts decode exactly as before (same `aluop`, `imm`, write-back), so compiled code and
+cycle counts are unchanged. Known limitation, not part of this change: like every other
+illegal encoding, a reserved shift still writes its `rd` (B11). B12 (funct7 of
+register-register instructions) is the same class of bug and stays open.
+
+**Verification.** `status.md`, entry of the same date.
+- riscv-tests: `rv32mi-shamt` passes; removed from `sim/riscv_tests.list`.
+- Directed test (scratch, not in the repo): 8 reserved encodings (slli funct7 0000001,
+  0100000, 1000000; srli 0000001, 0000010, 1000000; srai 0100001, 0110000) each trap with
+  mcause 2 and mepc = the instruction; 5 legal shifts (shamt 0, 1, 31) give the right
+  result without a trap. Passes on D3, fails at the first reserved encoding on the previous core.
+- Program regressions (direct and through the JTAG loader) with unchanged cycle counts,
+  unit benches unchanged, loader bitstream rebuilt, board regressions.

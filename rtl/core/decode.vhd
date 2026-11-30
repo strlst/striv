@@ -264,6 +264,9 @@ begin
           when "001" =>
             aluop <= ALU_SLL; --SLLI
             imm <= (5 to 31 => '0')&instr_reg(rs2_range_t);
+            if funct7 /= "0000000" then
+              exc_illegal <= '1';
+            end if;
           when "101" =>
             if instr_reg(30)='0' then
               aluop <= ALU_SRL; --SRLI
@@ -271,6 +274,9 @@ begin
             else
               aluop <= ALU_SRA; --SRAI
               imm <= (5 to 31 => '0')&instr_reg(rs2_range_t);
+            end if;
+            if funct7 /= "0000000" and funct7 /= "0100000" then
+              exc_illegal <= '1';
             end if;
           when others =>
             --assert false report "Decode error (OPC_OP_IMM) => INSTR: " & to_hstring(unsigned(instr_reg)) & " FUNCT3: " & to_hstring(unsigned(funct3)) severity error;

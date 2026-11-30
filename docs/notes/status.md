@@ -1,5 +1,19 @@
 # Status log (newest first)
 
+## 2026-11-30: B8 fixed, reserved OP-IMM shift encodings are illegal (core deviation D3)
+- Candidate from 2026-11-16 re-checked on a scratch copy, reviewed and approved by the owner; 6 added lines
+  in `rtl/core/decode.vhd`, see `core-deviations.md` D3.
+- riscv-tests: `rv32mi-shamt` passes. 62 passed, 3 expected failures (`ma_data`, `pmpaddr` allowed by the
+  spec; `ma_fetch` = B9), 0 unexpected: in GHDL, with `JTAG=1`, and on the board (`hw_riscv_tests.sh`).
+- Directed test (scratch, not in the repo): 8 reserved shift encodings trap with mcause 2 and the right mepc,
+  5 legal shifts run without a trap. Passes on D3; the previous core fails at the first reserved encoding.
+- Program regressions direct and with `JTAG=1`: 10/10, cycle counts unchanged. Unit benches 13 + 4 XFAIL.
+  `hw_regress.sh` 10/10.
+- Loader bitstream: WNS +0.423 ns, WHS +0.065 ns, 32 known latches, 0 critical warnings, 8 BRAM;
+  2542 LUT (-15), 1297 FF (-37; placement variation in the multiplier `_replica` copies, as before).
+- Gotcha: `rsync --exclude=miriv` also skips `sw/freertos/.../portable/.../miriv/`; anchor it (`--exclude=/miriv`)
+  when copying the repo to a scratch directory.
+
 ## 2026-11-18: B10 and B13 fixed, spec-compliant trap entry / mret (core deviation D2)
 - Diff (4 files in `rtl/core/osext`) reviewed and approved by the owner before it went in; see `core-deviations.md` D2.
 - riscv-tests: `rv32mi-sbreak` passes; `rv32mi-ma_fetch` now fails test 2 instead of hanging (B9). 61 passed,

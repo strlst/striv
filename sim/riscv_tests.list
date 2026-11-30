@@ -14,5 +14,4 @@ rv32ui-ma_data   xfail  misaligned loads/stores trap on striv (allowed); the tes
 rv32mi-pmpaddr   xfail  PMP is optional and not implemented; pmpaddr0 reads 0
 
 # conformance gaps of the core (miriv-bugs.md)
-rv32mi-shamt     xfail  B8: slli with shamt[5] set is not an illegal instruction on RV32 (test 3)
 rv32mi-ma_fetch  xfail  B9: no instruction-address-misaligned exception (test 2)
