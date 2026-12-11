@@ -93,6 +93,7 @@ begin
     -- mem
     trapop <= TRAP_NOP;
     trapop.mret <= sys_mret;
+    trapop.csrw <= csrwrite when csrop /= CSR_NOP else '0';
     trapop.int_vec <= int_vec_reg;
     trapop.exc_vec(EXC_CODE_M_ENV_CALL) <= exc_ecall;
     trapop.exc_vec(EXC_CODE_BREAKPOINT) <= exc_ebreak;

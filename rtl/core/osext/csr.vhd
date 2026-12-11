@@ -14,6 +14,7 @@ entity csr is
 
     -- from ctrl
     stall : in std_logic;
+    flush : in std_logic;
 
     -- op and associated data
     op        : in csr_op_type;
@@ -213,6 +214,7 @@ begin
 
   -- do "forwarding" when wbtrapop is set
   trapop_out.mret <= trapop_reg.mret;
+  trapop_out.csrw <= trapop_reg.csrw;
   trapop_out.mstatus <= mstatus.reg when wbtrapop.mstatus.write = '0' else wbtrapop.mstatus.data and MSTATUS_MASK;
   trapop_out.mie <= mie.reg;
   trapop_out.mip <= mip.reg when wbtrapop.mip.write = '0' else wbtrapop.mip.data and IMPLEMENTED_INTERRUPTS_MASK;
@@ -316,6 +318,12 @@ begin
         for i in 3 to 31 loop
           mhpmevent(i).reg <= mhpmevent(i).regnext;
         end loop;
+      end if;
+      -- a flushed instruction takes its trap operation (mret, exceptions) with it
+      if flush = '1' then
+        trapop_reg.mret <= '0';
+        trapop_reg.csrw <= '0';
+        trapop_reg.exc_vec <= (others => '0');
       end if;
     end if;
   end process;

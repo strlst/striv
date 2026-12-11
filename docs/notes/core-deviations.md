@@ -158,7 +158,7 @@ for the same timing. `mtval` stays read-only zero (allowed; the test accepts it)
 **Scope.** The new exception needs a taken jump/branch with target bit 1 set, which compiled
 code never produces; the JALR change only acts on an odd target. `kill_wb` is limited to
 cause 0: for every other trap the instruction in MEM still writes back, which is the mechanism
-behind B11 (and probably B14); widening it is a separate decision. Cycle counts of all
+behind B11 (and probably B14); widening it is a separate decision (done in D5). Cycle counts of all
 programs are unchanged.
 
 **Verification.** `status.md`, entry of the same date.
@@ -171,3 +171,72 @@ programs are unchanged.
   results even; aligned jumps still link. Passes on D4, fails at its first case on the previous core.
 - Program regressions (direct and through the JTAG loader), unit benches, loader bitstream,
   board regressions.
+
+## D5 (2026-12-11): every trap cancels the instruction in MEM; flushed instructions leave no trace (fixes B11, B14, B17, B18)
+
+**Why.** A trap is taken on the instruction in MEM and `mepc` points at it, so that
+instruction must have no architectural effect: it either runs again after `mret`
+(interrupt) or never completes (exception). miriv let it write back (B11: an illegal
+instruction writes `rd`; B14: an interrupted instruction completes and then runs again
+after `mret`, so increments, stores and UART reads happen twice). D4 had cancelled the
+write-back for cause 0 only. While planning the general fix two related flush bugs
+turned up, and the interrupt sweep below only comes out clean with all four fixed:
+a flushed instruction's trap operation still reached MEM (B17: a wrong-path `mret`
+jumped to address 0), and a flushed instruction's CSR write still landed (B18). The
+owner chose one deviation for all four, since they share the cause (traps and flushes
+passing through the pipeline).
+
+**Design.**
+- Write-back, memory access and the load stall of the instruction in MEM are cancelled
+  whenever the trap unit raises a trap. D4's `kill_wb` becomes `cancel` and is driven by
+  `raise_trap` alone. A trap on a load is taken in its first MEM cycle, before the read is
+  issued, so a UART read does not pop the RX FIFO; a trapped store does not write.
+- CSR writes commit at the end of EX, before the instruction reaches MEM, so a CSR
+  instruction cannot be cancelled there. Instead no trap is taken while a CSR-writing
+  instruction is in MEM (new flag `trap_op_type.csrw`, gating `enable` like `mret` does
+  since D2); an interrupt arriving then becomes pending in `mip` and is taken on the next
+  instruction. A CSR instruction raising illegal-instruction does not set `csrw` (its
+  `csrop` is `CSR_NOP`) and still traps.
+- On a flush, the CSR unit drops the trap operation it holds for the flushed instruction
+  (`mret`, `csrw`, `exc_vec`; `int_vec` is kept so that interrupt timing is unchanged,
+  that is B15) and the flushed instruction's CSR write is suppressed. When `flush_exec`
+  comes from a load-use stall the instruction in EX is the load, so no real write is lost.
+
+**Change** (6 core files, plus the `csr` unit bench):
+- `osext_op_pkg.vhd`: `trap_op_type` gets `csrw : std_logic` (`'0'` in `TRAP_NOP`);
+  `osext_mem_in_type.kill_wb` renamed to `cancel`.
+- `osext_decode.vhd`: `trapop.csrw <= csrwrite when csrop /= CSR_NOP else '0';`
+- `osext_exec.vhd`: `flush => flush` to the `csr` instance and
+  `csrwrite => osext_op_reg.csrwrite and not flush`.
+- `csr.vhd`: new input `flush`; `trapop_out.csrw <= trapop_reg.csrw`; at the end of the
+  clocked process:
+  ```vhdl
+  if flush = '1' then
+    trapop_reg.mret <= '0';
+    trapop_reg.csrw <= '0';
+    trapop_reg.exc_vec <= (others => '0');
+  end if;
+  ```
+- `osext_mem.vhd`: `enable => not (cooldown or osext_memop_reg.trapop.mret or
+  osext_memop_reg.trapop.csrw)`, `trapop.csrw` passed on, `os_in.cancel <= raise_trap;`
+- `mem.vhd`: `memu` drives a new signal `memu_out`; `mem_out` copies it with
+  `rd` and `wr` gated by `not os_in.cancel`; `mem_busy <= busy and not os_in.cancel`;
+  `wbop_out.write <= wbop_reg.write and not os_in.cancel` (from D4).
+- `sim/unit/csr/tb.vhd`: `flush => '0'`; the expected `trapop_out.csrw` is `'0'` (not
+  in the reference file).
+
+**Scope.** Compiled code is affected only when a trap is taken: cycle counts of all
+programs (including FreeRTOS, which takes timer interrupts) are unchanged. An interrupt
+that lands on a CSR-writing instruction is taken one instruction later than before.
+Not changed: interrupt pulses lost during stalls and flushes (B15).
+
+**Verification.** `status.md`, entry of the same date.
+- riscv-tests 63 passed, 2 expected failures (direct, `JTAG=1`, board); unit benches 13
+  passed, 4 XFAIL; program regressions 10/10 with unchanged cycle counts (direct, `JTAG=1`,
+  board).
+- Interrupt sweep (8 instruction classes, one external interrupt pulse at
+  every cycle of each class's body, about 2600 runs): 0 wrong signatures, 0 hangs. The
+  previous core gives wrong signatures in every class but ecall (1 to 14 per class at
+  every 8th cycle) and hangs in the ecall class (B17).
+- B18 experiment (`jalr x0` followed by `csrw mscratch`): mscratch unchanged.
+- Loader bitstream: timing met at 75 MHz (WNS +0.801 ns), 2572 LUT, 32 known latches.

@@ -132,6 +132,8 @@ architecture bench of tb is
     -- trapop_out.mret
     l := get_next_valid_line(f);
     result.trapop_out.mret := str_to_sl(l(1));
+    -- trapop_out.csrw (not in the reference file: trapop_in carries 0, csr passes it on)
+    result.trapop_out.csrw := '0';
 
     -- trapop_out.mstatus
     l := get_next_valid_line(f);
@@ -232,6 +234,7 @@ begin
       clk   => clk,
       res_n => '1',
       stall => inp.stall,
+      flush => '0',
       -- inputs
       op => inp.op,
       writedata => inp.writedata,

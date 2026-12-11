@@ -42,7 +42,7 @@ begin
   trap_inst : entity work.trap
     port map (
       -- no trap on an mret (it changes pc and mstatus itself)
-      enable   => not (cooldown or osext_memop_reg.trapop.mret),
+      enable   => not (cooldown or osext_memop_reg.trapop.mret or osext_memop_reg.trapop.csrw),
       trapop   => trapop,
       pc_in    => os_out.pc_old_reg,
 
@@ -74,6 +74,7 @@ begin
     cooldown_reg;
 
   trapop.mret <= osext_memop_reg.trapop.mret;
+  trapop.csrw <= osext_memop_reg.trapop.csrw;
   trapop.mstatus <= osext_memop_reg.trapop.mstatus;
   trapop.mie <= osext_memop_reg.trapop.mie;
   trapop.mip <= osext_memop_reg.trapop.mip;
@@ -94,8 +95,8 @@ begin
     os_out.pc_new_reg(1) and not os_out.zero_reg when os_out.branch_reg = BR_CNDI else
     '0';
 
-  -- the jump that raised it must not write its link register
-  os_in.kill_wb <= raise_trap and exc_instr_misaligned;
+  -- a trap cancels the instruction in MEM: no write-back, no memory access, no stall
+  os_in.cancel <= raise_trap;
 
   -- a misprediction occurs when the prediction does not correspond to the
   -- branch target calculation result

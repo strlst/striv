@@ -1,5 +1,44 @@
 # Status log (newest first)
 
+## 2026-12-11: B11, B14, B17, B18 fixed, every trap cancels the instruction in MEM (core deviation D5)
+- Owner approved the candidate planned below as one deviation (the four bugs share the cause) and renamed D4's
+  `kill_wb` to `cancel`; see `core-deviations.md` D5 (6 core files plus the `csr` unit bench).
+- GHDL on the committed tree: riscv-tests 63 passed, 2 expected failures, 0 unexpected; unit benches 13 passed,
+  4 XFAIL; `sim/regress.sh` 10/10, every cycle count unchanged (helloworld 729 ... FreeRTOS 104555). The candidate
+  (identical apart from the `kill_wb` -> `cancel` rename and one comment) also passed `JTAG=1 sim/riscv_tests.sh`
+  and `JTAG=1 sim/regress.sh` with the same results.
+- Interrupt sweep (harness `sim/build/b11-plan/sweep/`, scratch): one external-interrupt pulse at every cycle of
+  the body of each of 8 instruction classes (ALU, load, store+UART, CSR, mul/div, jal/jalr, branch, ecall), about
+  2600 runs: 0 wrong signatures, 0 hangs. The previous core (every 8th cycle): wrong signatures in ALU 9, load 7,
+  store+UART 11, CSR 11, mul/div 11, jal/jalr 14, branch 1; the ecall class hangs (B17). Pulses that are never
+  taken (most in mul/div, jal/jalr, ecall: stalls and flushes) are B15, unchanged.
+- Loader bitstream: WNS +0.801 ns, WHS +0.037 ns, 32 known latches, 0 critical warnings, 8 BRAM; 2572 LUT,
+  1299 FF; critical path still the multiplier.
+- Board (loader bitstream): `hw_riscv_tests.sh` 63 passed, 2 expected failures, 0 unexpected; `hw_regress.sh` 10/10.
+
+## 2026-11-30 (night): planning B11 + B14 (nothing changed in the core yet; done in D5, entry above)
+- Owner's goal: every trap cancels the instruction in MEM (write-back and memory access), built on D4's `kill_wb`.
+- Findings while planning (details in `miriv-bugs.md`): **B17** a flushed instruction's trap op (mret, exceptions)
+  leaks into MEM; **B18** wrong-path CSR writes land. Side effects before WB that a cancel must cover: stores (MEM),
+  loads (UART RX FIFO pops on read; a load stalls one cycle in MEM, `busy = D.busy or M.rd`), CSR writes (end of EX).
+- Candidate (scratch, saved as `sim/build/b11-plan/candidate.diff`; gitignored, not in the repo):
+  1. B17: `csr.vhd` gets a `flush` input; on flush `trapop_reg.mret`, `.csrw`, `.exc_vec` are cleared
+     (`int_vec` kept, so interrupt timing is unchanged; that belongs to B15).
+  2. B18: `osext_exec.vhd` maps `csrwrite => osext_op_reg.csrwrite and not flush`.
+  3. B11/B14: `osext_mem` drives `kill_wb <= raise_trap` (every trap). `mem.vhd` gates WB write, `mem_out.rd/wr`
+     and `mem_busy` with it (a trap on a load is taken in its first MEM cycle, before the read is issued).
+  4. B14 for CSR instructions: new `trap_op_type.csrw` (set in `osext_decode` when a CSR is written); no trap is
+     taken while one is in MEM (`enable`, like `mret` in D2); an interrupt there becomes pending and is taken next.
+  5. Unit bench `csr`: connect `flush`, expect `csrw = 0`.
+- Result so far in GHDL: riscv-tests 63 + 2 allowed; unit benches 13 + 4 XFAIL; B17 and B18 experiments pass.
+- Evidence harness: `sim/build/b11-plan/sweep/` (`sweep.S`: 8 instruction classes ALU, load, store+UART, CSR,
+  mul/div, jal/jalr, branch, ecall; a handler that only counts; hashed signature; `sweep.sh`: one ext-irq pulse at
+  every cycle). Unattended run started 23:31 (`run_all.sh`, results in `results.txt`): candidate every 5th cycle,
+  the current core every 8th, plus the candidate's program regression. Partial result on the current core, class
+  ALU: pulses at cycles 1-79 give a wrong signature, 81-142 are never taken; to be analysed.
+- Open questions for the owner: rename `kill_wb` (it now also cancels the memory access); whether to fold B17/B18
+  into the same deviation (they are trap/flush passing) or commit them first, separately.
+
 ## 2026-11-30: B5 fixed (software, `sw/c/util.c` `putnumberhex`)
 - The buffer held 7 hex digits plus the terminator; an 8-digit value wrote `s[-1]`. Now `char s[9]`, `cnt = 8`.
 - Reproduced on the host with `-fsanitize=bounds -fsanitize-trap=bounds` (no ASan runtime here): traps at

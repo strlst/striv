@@ -84,13 +84,14 @@ begin
       clk          => clk,
       res_n        => res_n,
       stall        => stall,
+      flush        => flush,
 
       op           => osext_op_reg.csrop,
       writedata    => csrD,
       csraddr      => osext_op_reg.csraddr,
 
       csrread      => osext_op_reg.csrread,
-      csrwrite     => osext_op_reg.csrwrite,
+      csrwrite     => osext_op_reg.csrwrite and not flush,
 
       trapop_in    => osext_memop_in.trapop,
       wbtrapop     => wbtrapop,

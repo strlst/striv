@@ -71,16 +71,14 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - Open (miriv-bugs.md): B1 ALU latch, B2 timer off-by-one, B6 FreeRTOS demo stacks (B5 fixed 2026-11-30).
 - Core deviations from miriv so far: D1 mscratch read/write, D2 spec trap entry/mret with MPIE, no `trapped_reg`,
   D3 reserved OP-IMM shift encodings are illegal, D4 instruction-address-misaligned exception (raised in MEM) and
-  JALR clears target bit 0
+  JALR clears target bit 0, D5 every trap cancels the instruction in MEM and flushed instructions leave no trace
   (`docs/notes/core-deviations.md`).
-- Also logged (scheduled below, except B12): B11 illegal instructions still write rd, B12 OP funct7 not fully decoded,
-  B14 interrupted instruction runs twice, B15 interrupt pulse lost during a flush (B11/B14 likely one cause: `mem.vhd`
-  passes the trapping instruction's write-back on to WB; D4 cancels it for cause 0 only).
+- Also logged (scheduled below, except B12): B12 OP funct7 not fully decoded, B15 interrupt pulse lost during a
+  flush or stall (B11, B14, B17, B18 fixed 2026-12-11 in D5).
 - Next (owner's order, 2026-11-30; one at a time, each committed on its own; core changes reviewed as usual):
   1. ~~B5~~ (fixed 2026-11-30).
-  2. **B11 + B14** (current) together: unify trap passing so that **every** trap cancels the write-back of the instruction in MEM,
-     extending D4's `kill_wb` mechanism.
-  3. Investigate B1 (ALU latch).
+  2. ~~B11 + B14~~ (fixed 2026-12-11 with B17, B18 in D5: every trap cancels the instruction in MEM).
+  3. **Investigate B1 (ALU latch)** (current).
   4. Investigate B15 (interrupt pulse lost during a flush). It is the last bug before striv has to stop matching
      the miriv golden outputs; the owner will decide the options then.
   B12 stays open for now. Goal 5 (CI) comes after these.

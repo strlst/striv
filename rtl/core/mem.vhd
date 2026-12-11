@@ -62,6 +62,7 @@ architecture rtl of mem is
   signal busy : std_logic;
   signal memu_exc_load : std_logic;
   signal memu_exc_store : std_logic;
+  signal memu_out : mem_out_type;
 
   -- wb
   signal wbop_reg : wb_op_type;
@@ -96,7 +97,7 @@ begin
 
       -- to memory controller
       D    => mem_in,
-      M    => mem_out
+      M    => memu_out
       );
 
   sync : process(all) is
@@ -130,7 +131,14 @@ begin
   end process;
 
   -- mem_busy stalls the pipeline when memu is busy
-  mem_busy <= busy;
+  mem_busy <= busy and not os_in.cancel;
+
+  -- a trap cancels the memory access of the instruction in MEM
+  mem_out.address <= memu_out.address;
+  mem_out.rd <= memu_out.rd and not os_in.cancel;
+  mem_out.wr <= memu_out.wr and not os_in.cancel;
+  mem_out.byteena <= memu_out.byteena;
+  mem_out.wrdata <= memu_out.wrdata;
 
   reg_write.write <= wbop_reg.write;
   reg_write.reg <= wbop_reg.rd;
@@ -147,7 +155,7 @@ begin
   -- BR_CNDI: Branch if zero flag is NOT set
 
   wbop_out.rd <= wbop_reg.rd;
-  wbop_out.write <= wbop_reg.write and not os_in.kill_wb;
+  wbop_out.write <= wbop_reg.write and not os_in.cancel;
   wbop_out.src <= wbop_reg.src;
   pc_old_out <= pc_old_reg;
   aluresult_out <= aluresult_reg;

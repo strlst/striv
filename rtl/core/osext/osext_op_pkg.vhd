@@ -51,6 +51,7 @@ package osext_op_pkg is
   type trap_op_type is
     record
     mret       : std_logic;
+    csrw       : std_logic;
     mstatus    : data_type;
     mie        : data_type;
     mip        : data_type;
@@ -61,6 +62,7 @@ package osext_op_pkg is
 
   constant TRAP_NOP : trap_op_type := (
     '0',             -- mret
+    '0',             -- csrw
     (others => '0'), -- mstatus
     (others => '0'), -- mie
     (others => '0'), -- mip
@@ -151,7 +153,7 @@ package osext_op_pkg is
     record
     pc_new_out : pc_type;
     pcsrc : std_logic;
-    kill_wb : std_logic;
+    cancel : std_logic;
   end record;
 
 end package;
