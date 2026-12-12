@@ -1,5 +1,14 @@
 # Status log (newest first)
 
+## 2026-12-12: interrupt sweep added to the repo (`sim/irq_sweep.sh`, SKILLS.md S3c)
+- The harness used to verify D5 (`sim/build/b11-plan/sweep/`, scratch) becomes `sim/irq_sweep/sweep.S` plus
+  `sim/irq_sweep.sh`: it builds the 8 class images, runs one pulse per cycle (`STRIDE` to thin out, `JOBS` for
+  parallelism), and fails on any wrong or hanging run, or a class that never takes the interrupt.
+- Owner's condition: a skill that says when it is worth running (compute is limited), see S3c.
+- Checked: on the current core (D5) `STRIDE=10` passes in all 8 classes in 3 min (16 CPUs, 8 jobs); on the core
+  before D5 (36ec8ae) `STRIDE=8` fails class ALU (9 wrong) and CSR (11 wrong), and class ecall hangs already in the
+  reference run (B17).
+
 ## 2026-12-11: B11, B14, B17, B18 fixed, every trap cancels the instruction in MEM (core deviation D5)
 - Owner approved the candidate planned below as one deviation (the four bugs share the cause) and renamed D4's
   `kill_wb` to `cancel`; see `core-deviations.md` D5 (6 core files plus the `csr` unit bench).
@@ -7,7 +16,7 @@
   4 XFAIL; `sim/regress.sh` 10/10, every cycle count unchanged (helloworld 729 ... FreeRTOS 104555). The candidate
   (identical apart from the `kill_wb` -> `cancel` rename and one comment) also passed `JTAG=1 sim/riscv_tests.sh`
   and `JTAG=1 sim/regress.sh` with the same results.
-- Interrupt sweep (harness `sim/build/b11-plan/sweep/`, scratch): one external-interrupt pulse at every cycle of
+- Interrupt sweep (harness `sim/build/b11-plan/sweep/`, scratch; now `sim/irq_sweep.sh`, entry above): one external-interrupt pulse at every cycle of
   the body of each of 8 instruction classes (ALU, load, store+UART, CSR, mul/div, jal/jalr, branch, ecall), about
   2600 runs: 0 wrong signatures, 0 hangs. The previous core (every 8th cycle): wrong signatures in ALU 9, load 7,
   store+UART 11, CSR 11, mul/div 11, jal/jalr 14, branch 1; the ecall class hangs (B17). Pulses that are never

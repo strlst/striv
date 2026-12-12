@@ -58,6 +58,7 @@ make -C sim run PROG=c/helloworld        # run it in GHDL, UART output on the te
 sim/regress.sh                           # all programs against their golden outputs
 sim/unit/run.sh                          # unit benches of the core
 sim/riscv_tests.sh                       # upstream riscv-tests
+STRIDE=5 sim/irq_sweep.sh                # interrupt sweep (after trap/interrupt changes)
 ```
 
 On the board:
@@ -81,7 +82,7 @@ of `run`.
 rtl/core/      the miriv core, unchanged
 rtl/soc/       devices around it: block RAM, UART, timer, JTAG loader
 rtl/*.f        source lists, shared by GHDL and Vivado
-sim/           GHDL testbench, program regression with golden outputs, unit benches
+sim/           GHDL testbench, program regression with golden outputs, unit benches, interrupt sweep
 fpga/basys3/   top level, constraints, Vivado Tcl scripts, JTAG loading tools
 sw/            test programs: asm/, c/, freertos/
 scripts/       UART capture, VHDL formatter

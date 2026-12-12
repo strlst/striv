@@ -89,7 +89,7 @@ rtl/core/        the processor core, from miriv (log code changes in docs/notes/
 rtl/soc/         devices: ram (BRAM, textio init), uart, counter (mtime), delay, sync, fifo, jtag_mem (loader)
 rtl/{core,soc,sim}.f   source lists in analysis order, used by GHDL and by Vivado
 sim/             GHDL: Makefile, tb/tb_cpu.vhd, tb/jtag_bfm_pkg.vhd, regress.sh, regress.list, golden/ (*.hw.txt = board), unit/,
-                 riscv_tests.sh, riscv_tests.list (expected failures)
+                 riscv_tests.sh, riscv_tests.list (expected failures), irq_sweep.sh + irq_sweep/ (interrupt sweep)
 fpga/basys3/     top_basys3.vhd, basys3.xdc, build.tcl, program.tcl, project.tcl, Makefile,
                  jtag_lib.tcl + server.tcl + striv-session (loader session), load.tcl, peek.tcl (one-shot)
 sw/              asm/, c/, freertos/ (from miriv/software), toolchain.mk, c/host/ (host reference builds),
@@ -122,6 +122,8 @@ README.md        public introduction: origin, quick start, layout, guide to the 
 - Program sim: `make -C sw/c helloworld && make -C sim run PROG=c/helloworld`
 - Regression: `sim/regress.sh`
 - riscv-tests: `sim/riscv_tests.sh` (30 s), on the board `fpga/basys3/hw_riscv_tests.sh` (50 s)
+- Interrupt sweep: `STRIDE=5 sim/irq_sweep.sh` (6 min; full sweep 30 min). Only for changes to the trap,
+  interrupt, flush or stall paths (SKILLS.md S3c says when)
 - Loader bitstream (once): `make -C fpga/basys3 loader-bit`
 - `hw_regress.sh` and `make run` need /dev/ttyUSB1 free: an open minicom takes the bytes and every capture is empty
 - Board run: `make -C fpga/basys3 run PROG=c/helloworld` (loads over JTAG; `load` = without capture).

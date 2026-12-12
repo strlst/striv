@@ -234,7 +234,7 @@ Not changed: interrupt pulses lost during stalls and flushes (B15).
 - riscv-tests 63 passed, 2 expected failures (direct, `JTAG=1`, board); unit benches 13
   passed, 4 XFAIL; program regressions 10/10 with unchanged cycle counts (direct, `JTAG=1`,
   board).
-- Interrupt sweep (8 instruction classes, one external interrupt pulse at
+- Interrupt sweep (`sim/irq_sweep.sh`, SKILLS.md S3c; 8 instruction classes, one external interrupt pulse at
   every cycle of each class's body, about 2600 runs): 0 wrong signatures, 0 hangs. The
   previous core gives wrong signatures in every class but ecall (1 to 14 per class at
   every 8th cycle) and hangs in the ecall class (B17).

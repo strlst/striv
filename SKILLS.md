@@ -46,6 +46,37 @@ fpga/basys3/hw_riscv_tests.sh [test...]      # on the board, about 50 s; /dev/tt
 `sim/riscv_tests.list`; when a fix makes one pass, the run reports XPASS and fails until the entry
 is removed. Details: `docs/notes/riscv-tests.md`.
 
+## S3c Interrupt sweep
+```
+STRIDE=5 sim/irq_sweep.sh        # every 5th cycle, about 6 min (STRIDE=10: about 3 min)
+sim/irq_sweep.sh                 # every cycle, about 30 min (16 CPUs; JOBS=n to change the parallelism)
+sim/irq_sweep.sh 4 8             # only some classes
+```
+Builds `sim/irq_sweep/sweep.S` once per instruction class (1 ALU, 2 load, 3 store + UART, 4 CSR,
+5 mul/div, 6 jal/jalr, 7 branch, 8 ecall) and runs it with one external-interrupt pulse at each
+cycle of the class's body. The handler only counts, so with a correct core every run prints
+the reference signature. It catches what riscv-tests and the regressions do not: an interrupted
+instruction that runs twice or is lost (B14), wrong-path trap operations and CSR writes (B17, B18).
+
+**When to run it.** It is too slow for every change; run it when a change can affect how a trap,
+an interrupt, a flush or a stall moves through the pipeline:
+- any change to `trap.vhd`, `csr.vhd`, `clint.vhd`, `osext_*.vhd`, `ctrl.vhd`, the branch
+  predictor (`bp.vhd`), the multi-cycle units (`muldiv*.vhd`, `intdiv.vhd`), the stall/busy or
+  write-back logic in `mem.vhd`/`memu.vhd`, the flush handling in any stage, or the decoding of
+  SYSTEM instructions: `STRIDE=5` while working on it, the full sweep once before the change
+  is committed (quote its result in `core-deviations.md`);
+- a change to the timer device (`rtl/soc/counter.vhd`): `STRIDE=5`;
+- not needed for software, the SoC memories/UART/loader, the build flow, or core changes that
+  cannot trap or stall (an ALU operation, an immediate format): riscv-tests and the
+  regressions cover those.
+
+**Check:** the last line says `all classes pass`. Every class must take the interrupt at least
+once and show no `wrong` or `hang` runs. `not_taken` counts are informative, not failures:
+pulses after the body ends, and pulses lost during stalls and flushes (B15; most in classes
+5, 6 and 8). If a core change makes a body slower, raise its `WINDOW` in the script. Reference
+results (D5, every cycle): ok/not taken 79/6, 106/59, 304/6, 159/6, 127/1173, 239/106, 273/52,
+224/76 for classes 1 to 8.
+
 ## S4 Unit benches
 ```
 sim/unit/run.sh [alu csr ...]
