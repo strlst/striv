@@ -20,6 +20,8 @@ architecture rtl of alu is
 begin
   process(all) is
   begin
+    -- no 'others' on purpose: every alu_op_type value has a branch, and a new
+    -- value without one must fail to compile here instead of inferring a latch
     case op is
       when ALU_NOP =>
         R <= B;
@@ -53,8 +55,6 @@ begin
         R <= A or B;
       when ALU_XOR =>
         R <= A xor B;
-      when others =>
-        null;
     end case;
   end process;
 

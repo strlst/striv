@@ -28,5 +28,5 @@
 - All HDL is read with `read_vhdl -vhdl2008`. Vivado 2023.2 handles the
   untaken `if SIM generate` branch that references `serial_port_sim`, which
   is not part of the synthesis sources, without complaint.
-- `alu.vhd` latch: see miriv-bugs B1.
+- `alu.vhd` latch: see miriv-bugs B1 (removed in D6, 2026-12-13).
 - Empty-memory build: 2365 LUT, 1144 FF, 8 BRAM tiles (4 IMEM + 4 DMEM), WNS +0.633 ns @ 75 MHz.

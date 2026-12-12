@@ -240,3 +240,58 @@ Not changed: interrupt pulses lost during stalls and flushes (B15).
   every 8th cycle) and hangs in the ecall class (B17).
 - B18 experiment (`jalr x0` followed by `csrw mscratch`): mscratch unchanged.
 - Loader bitstream: timing met at 75 MHz (WNS +0.801 ns), 2572 LUT, 32 known latches.
+
+## D6 (2026-12-13): ALU result `case` without `others`, no latch (fixes B1)
+
+**Why.** In `alu.vhd` the result process ended its `case op is` with `when others => null`.
+Every value of `alu_op_type` has a branch, so in VHDL that branch is unreachable, but
+synthesis encodes the 11 values in 4 bits and maps the 5 unused codes to `others`, where `R`
+is not assigned. To hold `R` there, Vivado built all 32 bits of `R` as transparent-high
+latches (`LDCE`, `alu_inst/R_reg[*]`, `[Synth 8-327]`). Their common gate was decoded from
+`execute_inst/op_reg.aluop` and placed on a global clock buffer; D was the ALU result, Q fed
+MEM's `aluresult_reg` and `zero_reg`. Since `op_reg.aluop` always holds a valid code, the
+latches were transparent and the logic was correct. But a latch gate is not a clock, so
+`check_timing` reported the 32 gates as having no clock and the 32 D pins as unconstrained:
+**the ALU path from EX into MEM was never timing-checked**, and the WNS of every earlier
+build only covered the other paths. (The board passing did not prove the path; silicon is
+faster than the slow-corner model at room temperature.)
+
+**Change** (`alu.vhd`, 2 lines removed, a comment added):
+```diff
+   process(all) is
+   begin
++    -- no 'others' on purpose: every alu_op_type value has a branch, and a new
++    -- value without one must fail to compile here instead of inferring a latch
+     case op is
+@@
+       when ALU_XOR =>
+         R <= A xor B;
+-      when others =>
+-        null;
+     end case;
+```
+Without `others` the `case` is full by enumeration and nothing needs to be held. The owner
+asked what happens if `alu_op_type` is later extended and the ALU is not: checked in
+scratch, GHDL then fails analysis (`no choice for ...`) and Vivado fails synthesis
+(`[Synth 8-426] missing choice(s)`). An `others` branch with `'-'` and an
+`assert ... severity failure` was considered and rejected: it compiles without a warning,
+Vivado drops the assertion silently, and only a simulation that runs the new op would stop.
+Any `others` turns the missing-choice check off, so the two cannot be combined.
+
+Outside the core, `fpga/basys3/build.tcl` no longer allow-lists the ALU latches: any latch
+fails the build.
+
+**Scope.** No register is added or removed and simulation never took the `others` branch,
+so outputs and cycle counts of every program are unchanged. Only the netlist changes: the 32
+latches and their clock buffer disappear and the ALU path becomes a timed path.
+
+**Verification.** `status.md`, entry of the same date.
+- Loader bitstream: 0 latches; WNS +0.581 ns, WHS +0.065 ns (the worst path is still the
+  multiplier; WNS has moved between +0.284 and +0.801 ns with placement in earlier builds);
+  the ALU path to `aluresult_reg` now meets timing with +2.744 ns (10.42 ns, 16 logic levels), to
+  `zero_reg` with +3.742 ns; `check_timing`: no_clock 0, unconstrained internal endpoints 0
+  (before: 32 and 32); 2567 LUT, 1267 FF (before 1299 including the 32 latches), 3 BUFG (before 4).
+- Two variants were built in scratch: no `others`, and `others => R <= (others => '-')`.
+  Both gave the same netlist.
+- riscv-tests, unit benches and program regressions in GHDL (direct and through the JTAG
+  loader) and on the board; no interrupt sweep (the ALU cannot trap or stall, SKILLS.md S3c).

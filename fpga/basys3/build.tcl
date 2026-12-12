@@ -70,16 +70,11 @@ set whs [get_property SLACK [get_timing_paths -max_paths 1 -nworst 1 -hold]]
 puts "STRIV: WNS=$wns ns WHS=$whs ns @ $clk_freq Hz"
 if {$wns < 0 || $whs < 0} { puts "STRIV: ERROR timing not met"; set ok 0 }
 
-# Known latch from the unmodified miriv core: alu.vhd 'when others => null'
-# covers unused enum encodings (docs/notes/miriv-bugs.md, B1). It is allowed
-# until the core is changed on purpose; any other latch fails the build.
-set known_latch_pat {*/execute_inst/alu_inst/R_reg*}
-set all_l   [all_latches]
-set known_l [filter $all_l "NAME =~ $known_latch_pat"]
-set new_l   [llength $all_l]
-set new_l   [expr {$new_l - [llength $known_l]}]
-puts "STRIV: latches=[llength $all_l] (known miriv alu latches=[llength $known_l], new=$new_l)"
-if {$new_l > 0} { puts "STRIV: ERROR new latches inferred"; set ok 0 }
+# Any latch fails the build (the miriv ALU latch, B1, was removed in D6). A latch
+# gate is not a clock, so paths through it go untimed.
+set n_l [llength [all_latches]]
+puts "STRIV: latches=$n_l"
+if {$n_l > 0} { puts "STRIV: ERROR latches inferred"; set ok 0 }
 
 set cw [get_msg_config -count -severity {CRITICAL WARNING}]
 puts "STRIV: critical_warnings=$cw"

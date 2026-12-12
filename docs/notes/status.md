@@ -1,5 +1,20 @@
 # Status log (newest first)
 
+## 2026-12-13: B1 fixed, ALU result `case` without `others` (core deviation D6)
+- Investigation: the 32 latches are `R(31:0)` of `alu.vhd` (`when others => null` covers the 5 unused codes of
+  the 4-bit enum encoding). Gate = "op is valid", decoded from `execute_inst/op_reg.aluop`, on a BUFG; Q feeds MEM's
+  `aluresult_reg`/`zero_reg`. Functionally a wire (op always valid), but `check_timing` showed no_clock on the 32
+  gates and 32 unconstrained D pins: the EX -> MEM ALU path had never been timed.
+- Owner chose to delete `others` (a new `alu_op_type` value then fails to compile in GHDL and Vivado, checked in
+  scratch) over an `others` branch with a simulation assertion (compiles silently, Vivado drops the assert).
+- `build.tcl`: the latch allow-list is gone; any latch fails the build.
+- Loader bitstream: 0 latches, WNS +0.581 ns, WHS +0.065 ns, 0 critical warnings, 8 BRAM; 2567 LUT, 1267 FF,
+  3 BUFG; ALU path +2.744 ns (to `aluresult_reg`), +3.742 ns (to `zero_reg`); check_timing no_clock 0,
+  unconstrained 0. Critical path still the multiplier.
+- GHDL: unit benches 13 + 4 XFAIL; riscv-tests 63 + 2 allowed, also with `JTAG=1`; `sim/regress.sh` 10/10 with
+  identical cycle counts, `JTAG=1 sim/regress.sh` the same.
+- Board: `hw_riscv_tests.sh` 63 + 2 allowed, 0 unexpected; `hw_regress.sh` 10/10.
+
 ## 2026-12-12: interrupt sweep added to the repo (`sim/irq_sweep.sh`, SKILLS.md S3c)
 - The harness used to verify D5 (`sim/build/b11-plan/sweep/`, scratch) becomes `sim/irq_sweep/sweep.S` plus
   `sim/irq_sweep.sh`: it builds the 8 class images, runs one pulse per cycle (`STRIDE` to thin out, `JOBS` for

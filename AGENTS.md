@@ -68,18 +68,19 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - [x] **riscv-tests** (`docs/notes/riscv-tests.md`): upstream rv32ui, rv32um, rv32mi as a pinned submodule with a striv
       environment; 63 pass, 2 expected failures (both allowed by the spec; B7-B10 and B16 fixed), identical in
       `sim/riscv_tests.sh`, with `JTAG=1`, and on the board (`fpga/basys3/hw_riscv_tests.sh`). **Goal 4 reached.**
-- Open (miriv-bugs.md): B1 ALU latch, B2 timer off-by-one, B6 FreeRTOS demo stacks (B5 fixed 2026-11-30).
+- Open (miriv-bugs.md): B2 timer off-by-one, B6 FreeRTOS demo stacks (B5 fixed 2026-11-30, B1 2026-12-13).
 - Core deviations from miriv so far: D1 mscratch read/write, D2 spec trap entry/mret with MPIE, no `trapped_reg`,
   D3 reserved OP-IMM shift encodings are illegal, D4 instruction-address-misaligned exception (raised in MEM) and
-  JALR clears target bit 0, D5 every trap cancels the instruction in MEM and flushed instructions leave no trace
+  JALR clears target bit 0, D5 every trap cancels the instruction in MEM and flushed instructions leave no trace,
+  D6 ALU result case without `others` (no latch)
   (`docs/notes/core-deviations.md`).
 - Also logged (scheduled below, except B12): B12 OP funct7 not fully decoded, B15 interrupt pulse lost during a
   flush or stall (B11, B14, B17, B18 fixed 2026-12-11 in D5).
 - Next (owner's order, 2026-11-30; one at a time, each committed on its own; core changes reviewed as usual):
   1. ~~B5~~ (fixed 2026-11-30).
   2. ~~B11 + B14~~ (fixed 2026-12-11 with B17, B18 in D5: every trap cancels the instruction in MEM).
-  3. **Investigate B1 (ALU latch)** (current).
-  4. Investigate B15 (interrupt pulse lost during a flush). It is the last bug before striv has to stop matching
+  3. ~~B1~~ (fixed 2026-12-13 in D6: the latch hid the ALU path from timing analysis).
+  4. **Investigate B15** (current) (interrupt pulse lost during a flush). It is the last bug before striv has to stop matching
      the miriv golden outputs; the owner will decide the options then.
   B12 stays open for now. Goal 5 (CI) comes after these.
 
@@ -114,7 +115,8 @@ README.md        public introduction: origin, quick start, layout, guide to the 
   the key those scans corrupted memory. End host scripts with disarm + BYPASS.
 - `mtval` is read-only zero (allowed by the spec; striv never sets it). `mstatus`: MIE, MPIE writable, MPP reads 11.
   Trap handlers must save `mepc`/`mstatus` before anything that can trap (spec behaviour since D2).
-- Vivado flags a latch in `alu.vhd` (miriv bug B1). `build.tcl` allows it and fails on any other latch.
+- `build.tcl` fails on any latch: a latch gate is not a clock, so Vivado leaves its paths untimed (that hid the ALU
+  path until D6). `alu.vhd`'s result `case` has no `others` on purpose, so a new `alu_op_type` value fails to compile.
 
 ## How to run (details in SKILLS.md)
 - After editing any VHDL: `scripts/format_vhdl.sh` (code style, all of `rtl/`, `sim/`, `fpga/`)

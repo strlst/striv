@@ -99,9 +99,9 @@ loader bitstream because the file dates changed.
 make -C fpga/basys3 loader-bit [CLK_FREQ=75000000]     # the normal one: empty memories + JTAG loader
 make -C fpga/basys3 bit-baked PROG=c/helloworld        # program baked in (BRAM init), starts at configuration
 ```
-The loader bitstream is needed once, and again after RTL changes. Takes about 3-5 minutes. The output ends with `STRIV:` lines: WNS/WHS, latches (the
-known miriv ALU latches are allowed), critical warnings, BRAM count. A non-zero exit
-means timing failed, a new latch appeared, or there was a critical warning. Reports are in
+The loader bitstream is needed once, and again after RTL changes. Takes about 3-5 minutes. The output ends with `STRIV:` lines: WNS/WHS, latches (must be 0;
+a latch gate is not a clock, so its paths go untimed), critical warnings, BRAM count. A non-zero exit
+means timing failed, a latch appeared, or there was a critical warning. Reports are in
 `fpga/basys3/build/loader/` or `build/<PROG>/` (`timing_summary.rpt`, `utilization*.rpt`, `vivado.log`).
 
 ## S7 Run on the board
