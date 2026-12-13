@@ -295,3 +295,46 @@ latches and their clock buffer disappear and the ALU path becomes a timed path.
   Both gave the same netlist.
 - riscv-tests, unit benches and program regressions in GHDL (direct and through the JTAG
   loader) and on the board; no interrupt sweep (the ALU cannot trap or stall, SKILLS.md S3c).
+
+## D7 (2026-12-13): MEM takes bubbles while mul/div is busy (fixes B19)
+
+**Why.** While the mul/div unit is busy, `ctrl` stalls fetch, decode and EX, but not MEM:
+`stall_mem` is only the memory-busy stall and `flush_mem` only `do_branch`. So MEM captured a
+copy of the busy instruction in every busy cycle, and each copy passed an intermediate result on
+to WB, which wrote it to `rd`. Only the last copy carried the real result, and it overwrote the
+earlier writes, so programs never noticed. A trap taken on the last copy breaks this: D5
+cancels that copy's write-back, the garbage from an earlier copy stays in `rd`, and when `rd`
+is also a source (`mul s5, s5, s6`) the instruction re-runs after `mret` on a corrupted
+operand. Today interrupts travel with the instruction and arrive on the first copy, before
+any garbage write, so the bug is latent. It showed up while prototyping the B15 fix, which
+takes interrupts on whatever is in MEM: the interrupt sweep's mul/div class gave 7 wrong
+signatures.
+
+**Change** (`ctrl.vhd`, `pipeline.vhd`):
+```vhdl
+-- ctrl.vhd
+do_mem_alu_busy_stall <= (not stall) and do_alu_busy_stall;
+flush_mem   <= do_branch or do_mem_alu_busy_stall;   -- was: do_branch
+flush_osext_mem <= do_branch;                        -- new output
+```
+`pipeline.vhd` gets the signal `flush_osext_mem` from `ctrl_inst` to the `flush` of
+`osext_memory_inst`; `memory_inst` stays on `flush_mem`. The split keeps the bubbles from
+restarting the trap `cooldown` in `osext_mem`, which is keyed on its `flush`: with one shared
+signal no interrupt was taken in a mul/div loop at all (0 of 260 in a prototype).
+`do_mem_alu_busy_stall` is named after the existing `do_alu_busy_stall`/`do_read_stall`; it is
+active for as long as the busy stall lasts.
+
+**Scope.** `mem.vhd` keeps capturing `pc_old_reg` on a flush (only `memop` and `wbop` become
+NOP), so a trap taken on such a bubble writes mepc = the busy instruction, which is then
+flushed from EX and re-runs after `mret`. Outputs and cycle counts of all programs are
+unchanged: the bubbles replace copies whose write-backs were overwritten anyway. Interrupts
+are still lost as before (B15, D8).
+
+**Verification.** `status.md`, entry of the same date.
+- Unit benches 13 + 4 XFAIL; riscv-tests 63 + 2 allowed (direct, `JTAG=1`, board); program
+  regressions 10/10 with identical cycle counts (direct, `JTAG=1`, board).
+- Interrupt sweep (`sim/irq_sweep.sh`): passes every class at every cycle, with ok/not-taken counts
+  identical to D5 (interrupt behaviour unchanged); prototype B15 fix
+  (interrupts from `mip`) with D7: mul/div class 0 wrong, 260 of 260 taken (without D7: 7 wrong).
+- Loader bitstream: WNS +0.626 ns, WHS +0.039 ns, 0 latches, 0 critical warnings; 2580 LUT (+13), 1267 FF;
+  critical path still the multiplier.

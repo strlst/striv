@@ -37,6 +37,7 @@ architecture impl of pipeline is
   signal flush_de : std_logic;
   signal flush_ex : std_logic;
   signal flush_mem : std_logic;
+  signal flush_osext_mem : std_logic;
   signal flush_wb : std_logic;
 
   signal ctrl_fe_pcsrc : std_logic;
@@ -283,7 +284,7 @@ begin
       clk           => clk,
       res_n         => res_n,
       stall         => stall_mem,
-      flush         => flush_mem,
+      flush         => flush_osext_mem,
 
       os_in  => mem_os_in,
       os_out => mem_os_out,
@@ -325,6 +326,7 @@ begin
       flush_dec   => flush_de,
       flush_exec  => flush_ex,
       flush_mem   => flush_mem,
+      flush_osext_mem => flush_osext_mem,
       flush_wb    => flush_wb,
 
       -- from FWD

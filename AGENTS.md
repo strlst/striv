@@ -77,16 +77,17 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - Core deviations from miriv so far: D1 mscratch read/write, D2 spec trap entry/mret with MPIE, no `trapped_reg`,
   D3 reserved OP-IMM shift encodings are illegal, D4 instruction-address-misaligned exception (raised in MEM) and
   JALR clears target bit 0, D5 every trap cancels the instruction in MEM and flushed instructions leave no trace,
-  D6 ALU result case without `others` (no latch)
+  D6 ALU result case without `others` (no latch), D7 MEM takes bubbles while mul/div is busy
   (`docs/notes/core-deviations.md`).
 - Also logged (scheduled below, except B12): B12 OP funct7 not fully decoded, B15 interrupt pulse lost during a
-  flush or stall (B11, B14, B17, B18 fixed 2026-12-11 in D5).
+  flush or stall, B20 timer compare uses `>` (B11, B14, B17, B18 fixed 2026-12-11 in D5; B19 2026-12-13 in D7).
 - Next (owner's order, 2026-11-30; one at a time, each committed on its own; core changes reviewed as usual):
   1. ~~B5~~ (fixed 2026-11-30).
   2. ~~B11 + B14~~ (fixed 2026-12-11 with B17, B18 in D5: every trap cancels the instruction in MEM).
   3. ~~B1~~ (fixed 2026-12-13 in D6: the latch hid the ALU path from timing analysis).
-  4. **Investigate B15** (current) (interrupt pulse lost during a flush). It is the last bug before striv has to stop matching
-     the miriv golden outputs; the owner will decide the options then.
+  4. **B15** (current): investigated 2026-12-13; owner chose the privileged-spec interrupt model. Two commits:
+     ~~D7~~ (B19, done) then **D8** (spec model: MEIP/MTIP read-only from an external interrupt controller and the
+     timer, counter `>=` = B20, read-only mip test). Here striv stops matching miriv's cycle baselines.
   B12 stays open for now. Goal 5 (CI) comes after these.
 
 ## Layout

@@ -21,6 +21,7 @@ entity ctrl is
     flush_dec      : out std_logic;
     flush_exec     : out std_logic;
     flush_mem      : out std_logic;
+    flush_osext_mem : out std_logic;
     flush_wb       : out std_logic;
 
     -- from forward
@@ -36,7 +37,7 @@ entity ctrl is
 end entity;
 
 architecture rtl of ctrl is
-  signal do_branch, do_read_stall, do_alu_busy_stall : std_logic;
+  signal do_branch, do_read_stall, do_alu_busy_stall, do_mem_alu_busy_stall : std_logic;
   signal read_stall : boolean;
 begin
   pcsrc_out <= pcsrc_in;
@@ -48,6 +49,8 @@ begin
     do_branch /= '1';
   do_read_stall <='1' when read_stall else '0';
   do_alu_busy_stall <= '1' when ex_alu_busy else '0';
+  -- while exec is busy, mem takes bubbles instead of copies of the busy instruction
+  do_mem_alu_busy_stall <= (not stall) and do_alu_busy_stall;
 
   stall_fetch <= stall or do_alu_busy_stall or do_read_stall;
   stall_dec   <= stall or do_alu_busy_stall or do_read_stall;
@@ -58,6 +61,8 @@ begin
   flush_fetch <= '0';
   flush_dec   <= do_branch;
   flush_exec  <= do_branch or ((not stall) and do_read_stall);
-  flush_mem   <= do_branch;
+  flush_mem   <= do_branch or do_mem_alu_busy_stall;
+  -- the bubbles must not restart the trap cooldown in osext_mem
+  flush_osext_mem <= do_branch;
   flush_wb    <= '0';
 end architecture;

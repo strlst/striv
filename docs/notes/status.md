@@ -1,5 +1,23 @@
 # Status log (newest first)
 
+## 2026-12-13: B15 investigated; B19 fixed, MEM takes bubbles while mul/div is busy (core deviation D7)
+- B15 root cause (GHDL waveforms via `ghwdump`): the clint's one-cycle pulse is lost when decode is stalled
+  (`osext_decode.vhd:69-71`), when decode is flushed (`:73-74`) or when MEM is flushed while the pulse is in EX
+  (`osext_mem.vhd:65-66`). Details in `miriv-bugs.md` B15.
+- Prototypes (scratch, `STRIDE=5` sweep): "plug the holes" took interrupts twice (load 6, mul/div 10 runs);
+  "latch the pulse into mip" lost and duplicated nothing, but exposed **B19** (mul/div copies in MEM write back
+  garbage; a trap on the last copy leaves it in `rd`): 7 wrong in mul/div. Its regression moved FreeRTOS by one cycle.
+- Privileged spec checked (Volume II 20250508, 3.1.9, 3.1.14, 3.2.1): MEIP/MTIP read-only, set and cleared by the
+  controller/timer, trap condition evaluated in bounded time. Owner chose the **spec model** for B15 (D8, next), with
+  B19 fixed first as D7. Plan: two commits (D7 cycle-identical, D8 spec model incl. counter `>=` = B20, an external
+  interrupt controller at 0xFFFF4000, read-only mip test).
+- D7 (owner-approved diff, `ctrl.vhd` + `pipeline.vhd`): `flush_mem <= do_branch or do_mem_alu_busy_stall`, new
+  `flush_osext_mem <= do_branch` so the trap cooldown is not restarted by the bubbles.
+- D7 verification: unit benches 13 + 4 XFAIL; riscv-tests 63 + 2 allowed (direct, `JTAG=1`, board); regressions
+  10/10, identical cycle counts (direct, `JTAG=1`, board); full interrupt sweep passes, every count identical to D5
+  (B15 unchanged, as expected); prototype "mip latch" + D7: mul/div
+  260/260 taken, 0 wrong. Loader bitstream WNS +0.626 ns, 0 latches, 2580 LUT.
+
 ## 2026-12-13: B1 fixed, ALU result `case` without `others` (core deviation D6)
 - Investigation: the 32 latches are `R(31:0)` of `alu.vhd` (`when others => null` covers the 5 unused codes of
   the 4-bit enum encoding). Gate = "op is valid", decoded from `execute_inst/op_reg.aluop`, on a BUFG; Q feeds MEM's
