@@ -338,3 +338,83 @@ are still lost as before (B15, D8).
   (interrupts from `mip`) with D7: mul/div class 0 wrong, 260 of 260 taken (without D7: 7 wrong).
 - Loader bitstream: WNS +0.626 ns, WHS +0.039 ns, 0 latches, 0 critical warnings; 2580 LUT (+13), 1267 FF;
   critical path still the multiplier.
+
+## D8 (2026-12-13): privileged-spec interrupt model, `mip` read-only (fixes B15, B20)
+
+**Why.** miriv delivered interrupts as events: `clint.vhd` turned a rising edge of `ext_irq` or
+`tim_irq` into a one-cycle `int_vec` pulse that travelled with the instruction in decode, EX and
+MEM, and only became pending in `mip` once the trap unit in MEM saw it. The pulse was lost when
+decode was stalled, when decode was flushed, or when MEM was flushed while the pulse was in EX
+(B15). A lost timer pulse stopped the tick for good, because the timer line stays high until
+`mtimecmp` is rewritten and the clint never saw another edge. On the board, with a tick every 40
+mtime ticks during a mul/div loop, the old core took 0 ticks and D8 takes 82. The owner chose the
+model of the privileged spec (Volume II, version 20250508) over repairing the pulse path. The
+spec text each part rests on is quoted below.
+
+**Core** (`pipeline.vhd`, `osext/osext_exec.vhd`, `osext/csr.vhd`; `osext/clint.vhd` removed from
+the repo and from `rtl/core.f`):
+- `ext_irq` and `tim_irq` go straight to `csr` through `osext_exec`. `osext_decode` gets
+  `int_vec => (others => '0')`.
+- `mip.regnext <= (INT_CODE_M_EXTERNAL => ext_irq, INT_CODE_M_TIMER => tim_irq, others => '0')`;
+  `trapop_out.mip <= mip.reg`. CSR writes to `mip` and the trap unit's `wbtrapop.mip` no longer
+  change it; a `mip` read returns `mip.reg`.
+- `trap.vhd` is unchanged except for two comments. With `int_vec` always zero it raises an
+  interrupt when `mstatus.MIE`, `mie[i]` and `mip[i]` are set; its writes to `wbtrapop.mip` are
+  now dead logic, left in place to keep the diff confined.
+
+| Part of D8 | Privileged spec (Volume II 20250508) |
+|---|---|
+| `mip.MEIP` read-only, follows the external interrupt controller | 3.1.9: "MEIP is read-only in mip, and is set and cleared by a platform-specific interrupt controller." |
+| `mip.MTIP` read-only, follows the timer line | 3.1.9: "MTIP is read-only in the mip register, and is cleared by writing to the memory-mapped machine-mode timer compare register." |
+| `mip.MSIP` read-only zero (`mie.MSIE` stays writable, unchanged) | 3.1.9: "If a system has only one hart [...] then mip.MSIP and mie.MSIE may both be read-only zeros." Writable MSIE is also allowed: "A bit in mie must be writable if the corresponding interrupt can ever become pending. Bits of mie that are not writable must be read-only zero." |
+| Writes to `mip` are ignored and do not trap | 2.1: "A read/write register might also contain some bits that are read-only, in which case writes to the read-only bits are ignored." `mip` (0x344) is a read/write CSR. |
+| Taking the trap does not clear `mip`; the handler clears the source | 3.1.9: "If interrupt i can become pending but bit i in mip is read-only, the implementation must provide some other mechanism for clearing the pending interrupt." |
+| Timer pending while `mtime >= mtimecmp` (B20, `counter.vhd`) | 3.2.1: "A machine timer interrupt becomes pending whenever mtime contains a value greater than or equal to mtimecmp [...]. The interrupt remains posted until mtimecmp becomes greater than mtime." |
+| MTIP follows the compare one cycle later | 3.2.1: "If the result of the comparison between mtime and mtimecmp changes, it is guaranteed to be reflected in MTIP eventually, but not necessarily immediately." |
+| No pending interrupt is lost (B15) | 3.1.9: "These conditions for an interrupt trap to occur must be evaluated in a bounded amount of time from when an interrupt becomes, or ceases to be, pending in mip". The trap unit now sees the level every cycle; the delay is bounded by the 3-cycle cooldown after a flush or by a stall. |
+| Re-evaluated right after `mret` or a write to `mie`/`mstatus` | 3.1.9: "and must also be evaluated immediately following the execution of an xRET instruction or an explicit write to a CSR on which these interrupt trap conditions expressly depend". Unchanged since D5: the next instruction is checked, with the new `mie`/`mstatus`. |
+| mepc = the instruction cancelled in MEM (for a mul/div bubble: the busy instruction, D7) | 3.1.14: "mepc is written with the virtual address of the instruction that was interrupted". |
+
+**SoC** (`rtl/soc`):
+- `counter.vhd`: `irq <= '1' when val >= cmp` (was `>`, B20).
+- New `irqctl.vhd`, the external interrupt controller, in the free data region `01` (byte address
+  0xFFFF4000; `devices.vhd` maps it). A rising edge of the external line sets `pending`; any write
+  clears it (an edge in the same cycle wins); a read returns `pending` in bit 0. `pending` drives
+  the core's `ext_irq`. `tb_cpu.vhd` (`EXT_IRQ_AT`) and `top_basys3.vhd` (`btnU`, synchronized) feed
+  the line into it.
+
+**Software.** Handlers clear their source: `sim/irq_sweep/sweep.S` writes 0xFFFF4000 before `mret`;
+`inttest.c`, `vecinttest.c`, `intsim.c` and `asm/mtvec.S` no longer raise interrupts by writing
+`mip`, but through `mtimecmp`, and their timer handlers move `mtimecmp` out of reach. The FreeRTOS
+port already rewrites `mtimecmp` in its tick handler and never writes `mip`: unchanged.
+
+**Scope.** Here striv stops matching miriv's cycle counts. In the GHDL regression every output is
+unchanged and only FreeRTOS moves by one cycle. On the board two goldens change:
+- `inttest.hw.txt`: no software interrupt from a `mip` write (`new mip: 0`), one timer interrupt
+  through `mtimecmp`.
+- FreeRTOS `main.hw.txt`: tasks are now preempted in the middle of a line, and the demo's stack
+  overflow hook fires 18 times (B6, until now only seen in GHDL). The old golden was recorded with a
+  timer that had already stopped (B15), so the demo ran without preemption. Three board runs gave
+  identical output.
+
+Open from the spec review: the interrupt priority in `trap.vhd` is software, external, timer; the spec
+asks for MEI, MSI, MTI (B21). With MSIP read-only zero the effective order is MEI before MTI, as
+required.
+
+**Verification.** `status.md`, entry of the same date.
+- New regression entry `asm/mip_ro` (`EXT_IRQ_AT=300`): every CSR write form (`csrw`, `csrs`,
+  `csrc`, `csrwi`, `csrsi`, `csrci`, all ones and all zeros) on `mip`, first with nothing pending
+  (reads 0), then with MEIP and MTIP pending (reads 0x880). No write traps, `mie` stays writable for
+  MEIE and MTIE, and `mip` reads 0 once the controller and `mtimecmp` are cleared. It fails at its
+  first check on the core before D8 (`mip` was writable) and when the external pulse is left out.
+  The `csr` unit bench now expects `mip` to read 0 after its writes.
+- Unit benches 13 + 4 XFAIL; riscv-tests 63 + 2 allowed (direct, `JTAG=1`, board); program
+  regressions 11/11 (direct, `JTAG=1`): outputs unchanged, FreeRTOS 104555 -> 104556 cycles to the
+  last UART byte, `mip_ro` 887 cycles. Board regression 10/10 with the two new goldens.
+- Interrupt sweep, every cycle: all classes pass, 0 wrong, 0 hang; ok/not taken 80/5, 165/0, 305/5,
+  160/5, 1300/0, 336/9, 316/9, 291/9 for classes 1 to 8 (D5/D7: mul/div 127/1173). Every pulse that
+  is not taken lies after the body, where the program has switched interrupts off.
+- Timer impact test (tick every 40 mtime ticks): in a mul/div loop the old core takes 0 ticks
+  (GHDL and board) and D8 takes 2349 (GHDL) and 82 (board); in an ALU loop both take 198 (GHDL).
+- Loader bitstream: WNS +0.588 ns, WHS +0.058 ns, 0 latches, 0 critical warnings, 8 BRAM; 2534 LUT
+  (-46), 1252 FF (-15).

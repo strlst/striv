@@ -26,7 +26,10 @@ entity osext_exec is
     osext_memop_in  : in  osext_mem_op_type;
     osext_memop_out : out osext_mem_op_type;
     -- from writeback
-    wbtrapop      : in  wb_trap_op_type
+    wbtrapop      : in  wb_trap_op_type;
+    -- interrupt lines (mip.MEIP, mip.MTIP)
+    ext_irq       : in  std_logic;
+    tim_irq       : in  std_logic
   );
 end entity;
 
@@ -85,6 +88,8 @@ begin
       res_n        => res_n,
       stall        => stall,
       flush        => flush,
+      ext_irq      => ext_irq,
+      tim_irq      => tim_irq,
 
       op           => osext_op_reg.csrop,
       writedata    => csrD,

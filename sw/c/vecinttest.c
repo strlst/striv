@@ -107,6 +107,8 @@ __attribute__((interrupt)) void timer_interrupt() {
 }
 
 __attribute__((interrupt)) void external_interrupt() {
+    // clear the pending bit in the external interrupt controller (mip is read-only)
+    *((volatile unsigned int*)0xFFFF4000) = 0;
     puttime(timestamp());
     putstring(" handling external interrupt\r\n");
 }

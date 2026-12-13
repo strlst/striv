@@ -17,6 +17,11 @@
 #define MCAUSE 0x342
 #define MIP 0x344
 
+// mip is read-only: the timer interrupt is cleared by moving mtimecmp ahead, the external one by
+// a write to the external interrupt controller
+#define MTIMECMPHI (*((volatile unsigned int*)0xFFFF800C))
+#define EXTIRQ     (*((volatile unsigned int*)0xFFFF4000))
+
 #define read_csr(result, csr_num) __asm__ volatile ("csrr %0, %1" : "=r"(result) : "i"(csr_num));
 #define write_csr(value, csr_num) __asm__ volatile ("csrw %1, %0" :: "r"(value), "i"(csr_num));
 
@@ -75,10 +80,12 @@ void software_interrupt() {
 }
 
 void timer_interrupt() {
+    MTIMECMPHI = 0xFFFFFFFF;
     putstring("handling timer interrupt\r\n");
 }
 
 void external_interrupt() {
+    EXTIRQ = 0;
     putstring("handling external interrupt\r\n");
 }
 
@@ -163,6 +170,10 @@ int main(int argc, char* argv[]) {
     putstring("new mip: ");
     putnumber(mip);
     putstring("\r\n");
+
+    // writing mip has no effect (read-only); cause a timer interrupt through mtimecmp instead
+    setnexttime(1000);
+    wait(2000);
 
     putstring("program is finished, returning \r\n");
 

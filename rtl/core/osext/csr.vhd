@@ -16,6 +16,10 @@ entity csr is
     stall : in std_logic;
     flush : in std_logic;
 
+    -- interrupt lines: mip.MEIP and mip.MTIP follow them
+    ext_irq : in std_logic;
+    tim_irq : in std_logic;
+
     -- op and associated data
     op        : in csr_op_type;
     writedata : in data_type;
@@ -217,7 +221,7 @@ begin
   trapop_out.csrw <= trapop_reg.csrw;
   trapop_out.mstatus <= mstatus.reg when wbtrapop.mstatus.write = '0' else wbtrapop.mstatus.data and MSTATUS_MASK;
   trapop_out.mie <= mie.reg;
-  trapop_out.mip <= mip.reg when wbtrapop.mip.write = '0' else wbtrapop.mip.data and IMPLEMENTED_INTERRUPTS_MASK;
+  trapop_out.mip <= mip.reg;
   trapop_out.mtvec <= mtvec.reg;
   trapop_out.int_vec <= trapop_reg.int_vec;
   trapop_out.exc_vec <= trapop_reg.exc_vec;
@@ -343,7 +347,9 @@ begin
     mepc.regnext <= mepc.reg;
     mcause.regnext <= mcause.reg;
     mtval.regnext <= mtval.reg;
-    mip.regnext <= mip.reg;
+    -- every bit of mip is read-only (privileged spec, mip): MEIP and MTIP follow the interrupt
+    -- lines, set and cleared by the external interrupt controller and the timer; MSIP is zero
+    mip.regnext <= (INT_CODE_M_EXTERNAL => ext_irq, INT_CODE_M_TIMER => tim_irq, others => '0');
     mtinst.regnext <= mtinst.reg;
     mtval2.regnext <= mtval2.reg;
 
@@ -403,9 +409,8 @@ begin
           readdata <= read_csr(mie.reg, csrread) and IMPLEMENTED_INTERRUPTS_MASK;
           mie.regnext <= write_csr(op, mie.reg, writedata, csrwrite) and IMPLEMENTED_INTERRUPTS_MASK;
         when MIP_ADR =>
-          -- only mip.MEIP, mip.MTIP and mip.MSIP non read-only zero
-          readdata <= read_csr_with_wb(mip.reg, wbtrapop.mip.data, csrread, wbtrapop.mip.write) and IMPLEMENTED_INTERRUPTS_MASK;
-          mip.regnext <= write_csr(op, mip.reg, writedata, csrwrite) and IMPLEMENTED_INTERRUPTS_MASK;
+          -- read-only: writes have no effect
+          readdata <= read_csr(mip.reg, csrread);
         when MTVEC_ADR =>
           readdata <= read_csr(mtvec.reg, csrread);
           mtvec.regnext <= write_csr(op, mtvec.reg, writedata, csrwrite);
@@ -468,9 +473,6 @@ begin
     if wbtrapop.mepc.write = '1' then
       mepc.regnext(31 downto PC_WIDTH) <= (others => '0');
       mepc.regnext(PC_WIDTH - 1 downto 0) <= wbtrapop.mepc.data(PC_WIDTH - 1 downto 0);
-    end if;
-    if wbtrapop.mip.write = '1' then
-      mip.regnext <= wbtrapop.mip.data and IMPLEMENTED_INTERRUPTS_MASK;
     end if;
   end process;
 

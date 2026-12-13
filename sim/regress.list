@@ -1,4 +1,5 @@
-# prog            max_cycles  idle_cycles   (idle: stop this many cycles after the last UART write; 0 = run to max)
+# prog            max_cycles  idle_cycles   [generic=value ...]
+# (idle: stop this many cycles after the last UART write; 0 = run to max; further columns are tb_cpu generics)
 # helloworld: the 10x3M delay loops are far too long for GHDL, so the sim golden is only the banner
 c/helloworld      20000       0
 c/md5             3000000     200000
@@ -11,6 +12,8 @@ c/matmul          8000000     200000
 c/primesieve      3000000     200000
 # asm: only send_uart uses the UART; the other asm tests are covered by sim/unit pipeline
 asm/send_uart     5000        0
+# mip_ro: self-checking, every bit of mip read-only; needs one external interrupt pulse
+asm/mip_ro        100000      300   EXT_IRQ_AT=300
 # FreeRTOS demo: sim golden = reference behaviour incl. 2x "application stack overflow hook"
 # (miriv-bugs B6, demo stacks too small; only visible with sim's fast ticks). Board golden: *.hw.txt
 freertos/demo/rv32izicsr-miriv-gcc/main  3000000  300000

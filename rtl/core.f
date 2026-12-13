@@ -4,7 +4,6 @@ rtl/core/core_pkg.vhd
 rtl/core/op_pkg.vhd
 rtl/core/osext/osext_core_pkg.vhd
 rtl/core/osext/osext_op_pkg.vhd
-rtl/core/osext/clint.vhd
 rtl/core/osext/bp.vhd
 rtl/core/osext/intdiv.vhd
 rtl/core/osext/muldiv.vhd

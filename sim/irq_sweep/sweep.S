@@ -20,6 +20,8 @@ handler:
   csrw mepc, t6
   mret
 1:addi s11, s11, 1          // interrupt: count
+  lui t6, 0xffff4            // clear the external interrupt (controller at 0xffff4000)
+  sw x0, 0(t6)
   mret
 reset:
   li s10, 0; li s11, 0

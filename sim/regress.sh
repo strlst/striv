@@ -29,8 +29,9 @@ while read -r prog max idle rest; do
         echo "FAIL  $prog (missing $imem / $dmem; build sw first)"; fail=$((fail+1)); failed+=("$prog"); continue
     fi
     rdir="$BUILD/run${JTAG:+-jtag}/$prog"; mkdir -p "$rdir"
+    gen=(); for g in ${rest:-}; do gen+=("-g$g"); done
     ( cd "$rdir" && rm -f output.txt && ghdl -r "${FLAGS[@]}" tb_cpu \
-        -gIMEM="$imem" -gDMEM="$dmem" -gMAX_CYCLES="$max" -gIDLE_CYCLES="$idle" "${extra[@]}" ) > "$rdir/sim.log" 2>&1
+        -gIMEM="$imem" -gDMEM="$dmem" -gMAX_CYCLES="$max" -gIDLE_CYCLES="$idle" "${extra[@]}" "${gen[@]}" ) > "$rdir/sim.log" 2>&1
     stats=$(grep -o 'striv-sim: cycles=.*' "$rdir/sim.log" | sed 's/striv-sim: //')
     gold="$HERE/golden/$prog.txt"
     if [ -n "${UPDATE:-}" ]; then

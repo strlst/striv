@@ -11,11 +11,16 @@ _start:
         csrw mie, t1 # toggle all available mie interrupt bits
         ecall
         li a4, 0xFFF
-        csrsi mip, 0x8 # toggle interrupt via pending bit
+        li t2, 0xFFFF8008 # mtimecmp: mip is read-only, so raise a timer interrupt instead
+        sw x0, 4(t2)
+        sw x0, 0(t2)
         li a4, 0xFFF
         j loop
 interrupt_handler:
         li a3, 42
+        li t2, 0xFFFF8008 # clear a timer interrupt: mtimecmp far ahead
+        li t3, -1
+        sw t3, 4(t2)
         mret
 loop:
 	j loop

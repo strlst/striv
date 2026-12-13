@@ -79,7 +79,8 @@ begin
 
   val_vec <= std_logic_vector(val);
   cmp <= unsigned(swap_endianness(mtimecmp_hi.reg) & swap_endianness(mtimecmp_lo.reg));
-  irq <= '1' when val > cmp else '0';
+  -- pending whenever mtime >= mtimecmp (privileged spec, mtime/mtimecmp)
+  irq <= '1' when val >= cmp else '0';
 
   sync : process(clk, res_n)
   begin

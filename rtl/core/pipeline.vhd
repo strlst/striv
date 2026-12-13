@@ -83,7 +83,6 @@ architecture impl of pipeline is
   signal ex_mem_osext_memop_out : osext_mem_op_type;
   signal mem_fe_mispredicted : std_logic;
   signal mem_fe_mispredicted_valid : std_logic;
-  signal clint_de_int_vec : int_vec_type;
 
   signal fetch_os_in  : osext_fetch_in_type;
   signal fetch_os_out : osext_fetch_out_type;
@@ -98,17 +97,6 @@ begin
   -- fwd signals
   ex_fwd_reg_write_mem <= mem_ex_reg_write;
   ex_fwd_reg_write_wr <= wb_de_reg_write;
-
-  -- interrupts
-  --clint_de_int_vec <= (others => '0');
-  clint_inst : entity work.clint
-    port map (
-      clk   => clk,
-      res_n => res_n,
-      ext_irq => ext_irq,
-      tim_irq => tim_irq,
-      int_vec => clint_de_int_vec
-      );
 
   fetch_inst : entity work.fetch
     port map (
@@ -180,7 +168,8 @@ begin
 
       prediction    => fe_de_prediction,
       --prediction  => '0',
-      int_vec       => clint_de_int_vec,
+      -- interrupts reach the csr unit as levels (mip), not through decode
+      int_vec       => (others => '0'),
       osext_exec_op => de_ex_osext_exec_op,
       osext_mem_op  => de_ex_osext_mem_op
       );
@@ -236,7 +225,10 @@ begin
       osext_memop_in  => de_ex_osext_mem_op,
       osext_memop_out => ex_mem_osext_memop_out,
       -- from mem
-      wbtrapop        => mem_ex_wbtrapop
+      wbtrapop        => mem_ex_wbtrapop,
+      -- interrupt lines (mip.MEIP, mip.MTIP)
+      ext_irq         => ext_irq,
+      tim_irq         => tim_irq
       );
 
   memory_inst : entity work.mem

@@ -235,6 +235,8 @@ begin
       res_n => '1',
       stall => inp.stall,
       flush => '0',
+      ext_irq => '0',
+      tim_irq => '0',
       -- inputs
       op => inp.op,
       writedata => inp.writedata,

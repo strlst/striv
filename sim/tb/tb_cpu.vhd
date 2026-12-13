@@ -26,7 +26,7 @@ entity tb_cpu is
     MAX_CYCLES  : natural := 100000;
     IDLE_CYCLES : natural := 0;
     TICK_CYCLES : natural := 2;
-    EXT_IRQ_AT  : natural := 0;    -- >0: pulse ext_irq for one cycle at this cycle
+    EXT_IRQ_AT  : natural := 0;    -- >0: pulse the external interrupt line for one cycle at this cycle
     -- true: synthesizable UART (as on hardware) + bit-level RX decoder writing output.txt;
     -- false: miriv's sim UART (file writer, never busy). Cycle counts differ between the two.
     REAL_UART   : boolean := false;
@@ -45,6 +45,7 @@ architecture bench of tb_cpu is
   signal done  : boolean := false;
 
   signal tim_irq, ext_irq : std_logic := '0';
+  signal ext_line : std_logic := '0';
 
   signal mem_i_in,  mem_d_in  : mem_in_type;
   signal mem_i_out, mem_d_out : mem_out_type;
@@ -110,6 +111,8 @@ begin
       jtag_tdo_dta => jtag_tdo_dta,
 
       tim_irq => tim_irq,
+      ext_line => ext_line,
+      ext_irq  => ext_irq,
       rx      => '1',
       tx      => tx,
 
@@ -230,7 +233,7 @@ begin
     end process;
   end generate;
 
-  ext_irq <= '1' when EXT_IRQ_AT > 0 and cycle = EXT_IRQ_AT else '0';
+  ext_line <= '1' when EXT_IRQ_AT > 0 and cycle = EXT_IRQ_AT else '0';
 
   monitor : process(clk)
     variable last_uart : natural := 0;

@@ -9,7 +9,7 @@
   - the ttys are `crw-rw-rw-`; the udev rules are installed
   - UART settings: 115200 8N1, no flow control. Manual terminal: `minicom -D /dev/ttyUSB1 -b 115200`
     (SKILLS.md S7c); only one program may read the port at a time
-- Pins used: clk100 W5, btnC U18 (reset), btnU T18 (ext_irq), RsRx B18,
+- Pins used: clk100 W5, btnC U18 (reset), btnU T18 (external interrupt line, into `rtl/soc/irqctl.vhd`), RsRx B18,
   RsTx A18, led[3:0] U16 E19 U19 V19.
 - Programming: the loader bitstream once (`fpga/basys3/load.tcl` does it when needed), then
   programs over JTAG (`jtag-loader.md`). `fpga/basys3/program.tcl` programs any bitstream

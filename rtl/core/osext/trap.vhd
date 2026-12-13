@@ -130,8 +130,8 @@ begin
     -- default assignment
     -- machine interrupt pending register
     wbtrapop.mip.data <= trapop.mip;
-    -- mip needs to be handled separately, because a mip write-back can happen even without a trap
-    -- a mip write-back occurs when one of the bits is toggled
+    -- the mip write-backs below have no effect since D8: csr ignores wbtrapop.mip, because mip is
+    -- read-only and follows the interrupt lines
     wbtrapop.mip.write <= '0';
 
     -- machine cause register
@@ -200,7 +200,7 @@ begin
       choose_exception := true;
     elsif raise_int_m_software = '1' then
       cause := to_unsigned(INT_CODE_M_SOFTWARE, 4);
-      -- choosing an interrupt that is pending causes the pending bit to be cleared
+      -- the pending bit is cleared by its source (controller, mtimecmp), not by taking the trap
       wbtrapop.mip.data(INT_CODE_M_SOFTWARE) <= '0';
       wbtrapop.mip.write <= trapop.mip(INT_CODE_M_SOFTWARE);
       wbtrapop.mcause.data(data_type'high) <= '1';

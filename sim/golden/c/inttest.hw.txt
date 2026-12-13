@@ -11,11 +11,7 @@ handler for interrupt/exception unregistered
 old mie: 0
 new mie: 2184
 old mip: 0
-an interrupt has occurred
-handling software interrupt
-an interrupt has occurred
-handling external interrupt
+new mip: 0
 an interrupt has occurred
 handling timer interrupt
-new mip: 0
 program is finished, returning 

@@ -10,7 +10,7 @@
 -- sys_res_n) and all devices are in reset, the memories keep their contents.
 -- With JTAG_LOADER = false, sys_res_n is res_n and nothing else changes.
 -- Data address map (word address bits 13:12):
---   00 -> DMEM, 10 -> counter/mtime, 11 -> UART, 01 -> unmapped (OCRAM mux default)
+--   00 -> DMEM, 01 -> external interrupt controller, 10 -> counter/mtime, 11 -> UART
 library ieee;
 use ieee.std_logic_1164.all;
 
@@ -37,6 +37,8 @@ entity devices is
     sys_res_n : out std_logic;  -- reset for the core: res_n and "run"
 
     tim_irq : out std_logic;
+    ext_line : in  std_logic := '0';  -- external interrupt line (synchronous)
+    ext_irq  : out std_logic;         -- pending external interrupt (mip.MEIP)
 
     rx      : in  std_logic := '1';
     tx      : out std_logic;
@@ -74,11 +76,13 @@ architecture impl of devices is
 
   signal counter_out : mem_out_type;
   signal counter_in  : mem_in_type;
+  signal irqctl_out : mem_out_type;
+  signal irqctl_in  : mem_in_type;
 
   signal mem_i_in_del : mem_in_type;
   signal mem_i_out_del : mem_out_type;
 
-  type mux_type is (MUX_OCRAM, MUX_UART, MUX_COUNT);
+  type mux_type is (MUX_OCRAM, MUX_UART, MUX_COUNT, MUX_IRQCTL);
   signal mux : mux_type;
 
   -- reset of everything in here except the loader
@@ -284,6 +288,16 @@ begin
       irq => tim_irq
       );
 
+  irqctl_inst : entity work.irqctl
+    port map (
+      clk        => clk,
+      res_n      => rst_n,
+      irqctl_out => irqctl_out,
+      irqctl_in  => irqctl_in,
+      line       => ext_line,
+      irq        => ext_irq
+      );
+
   iomux : process (all)
   begin  -- process mux
 
@@ -291,6 +305,7 @@ begin
 
     case mem_d_out.address(ADDR_WIDTH-1 downto ADDR_WIDTH-2) is
       when "00" => mux <= MUX_OCRAM;
+      when "01" => mux <= MUX_IRQCTL;
       when "10" => mux <= MUX_COUNT;
       when "11" => mux <= MUX_UART;
       when others => null;
@@ -300,6 +315,7 @@ begin
       when MUX_OCRAM => mem_d_in <= ocram_in;
       when MUX_UART  => mem_d_in <= uart_in;
       when MUX_COUNT => mem_d_in <= counter_in;
+      when MUX_IRQCTL => mem_d_in <= irqctl_in;
       when others    => mem_d_in <= MEM_IN_NOP;
     end case;
 
@@ -319,6 +335,12 @@ begin
     if mux /= MUX_COUNT then
       counter_out.rd <= '0';
       counter_out.wr <= '0';
+    end if;
+
+    irqctl_out <= mem_d_out;
+    if mux /= MUX_IRQCTL then
+      irqctl_out.rd <= '0';
+      irqctl_out.wr <= '0';
     end if;
 
   end process;

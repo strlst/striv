@@ -19,6 +19,8 @@ __attribute__((interrupt)) void interrupt_handler() {
     unsigned int mcause;
     read_csr(mcause, MCAUSE);
     if (mcause & MCAUSE_INT_MASK) {
+        // clear the timer interrupt: mtimecmp far ahead (mip is read-only)
+        *((volatile unsigned int*)0xFFFF800C) = 0xFFFFFFFF;
         // simulate some IRQ work
         int res = 0;
         for (int i = 0; i < 8; i++) {
@@ -62,6 +64,10 @@ int main(int argc, char* argv[]) {
     read_csr(mip, MIP);
     write_csr(0x888, MIP);
     read_csr(mip, MIP);
+
+    // mip is read-only: cause a timer interrupt through mtimecmp
+    setnexttime(1);
+    for (volatile int i = 0; i < 100; i++);
 
     return 0;
 }

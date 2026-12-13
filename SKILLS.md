@@ -32,7 +32,8 @@ sim/regress.sh c/md5           # selected programs
 UPDATE=1 sim/regress.sh c/x    # create/refresh golden; ALWAYS review the diff with git diff
 JTAG=1 sim/regress.sh          # the same list, loaded through the JTAG loader (same goldens and cycle counts)
 ```
-`sim/regress.list` columns: `prog max_cycles idle_cycles`. A golden file is only
+`sim/regress.list` columns: `prog max_cycles idle_cycles [generic=value ...]`; the optional
+columns are passed to `tb_cpu` as generics (`asm/mip_ro` uses `EXT_IRQ_AT=300`). A golden file is only
 trusted once its content has been checked independently (self-checking
 program, host computation, or the board).
 
@@ -60,22 +61,24 @@ instruction that runs twice or is lost (B14), wrong-path trap operations and CSR
 
 **When to run it.** It is too slow for every change; run it when a change can affect how a trap,
 an interrupt, a flush or a stall moves through the pipeline:
-- any change to `trap.vhd`, `csr.vhd`, `clint.vhd`, `osext_*.vhd`, `ctrl.vhd`, the branch
+- any change to `trap.vhd`, `csr.vhd`, `osext_*.vhd`, `ctrl.vhd`, the branch
   predictor (`bp.vhd`), the multi-cycle units (`muldiv*.vhd`, `intdiv.vhd`), the stall/busy or
   write-back logic in `mem.vhd`/`memu.vhd`, the flush handling in any stage, or the decoding of
   SYSTEM instructions: `STRIDE=5` while working on it, the full sweep once before the change
   is committed (quote its result in `core-deviations.md`);
-- a change to the timer device (`rtl/soc/counter.vhd`): `STRIDE=5`;
+- a change to the timer device (`rtl/soc/counter.vhd`) or the external interrupt controller
+  (`rtl/soc/irqctl.vhd`): `STRIDE=5`;
 - not needed for software, the SoC memories/UART/loader, the build flow, or core changes that
   cannot trap or stall (an ALU operation, an immediate format): riscv-tests and the
   regressions cover those.
 
 **Check:** the last line says `all classes pass`. Every class must take the interrupt at least
 once and show no `wrong` or `hang` runs. `not_taken` counts are informative, not failures:
-pulses after the body ends, and pulses lost during stalls and flushes (B15; most in classes
-5, 6 and 8). If a core change makes a body slower, raise its `WINDOW` in the script. Reference
-results (D5, every cycle): ok/not taken 79/6, 106/59, 304/6, 159/6, 127/1173, 239/106, 273/52,
-224/76 for classes 1 to 8.
+since D8 these are only pulses after the body ends, when the program has already switched
+interrupts off (before D8, B15 also lost pulses during stalls and flushes). If a core change makes a body
+slower, raise its `WINDOW` in the script. Reference results (D8, every cycle): ok/not taken 80/5,
+165/0, 305/5, 160/5, 1300/0, 336/9, 316/9, 291/9 for classes 1 to 8 (D5: 79/6, 106/59, 304/6,
+159/6, 127/1173, 239/106, 273/52, 224/76).
 
 ## S4 Unit benches
 ```

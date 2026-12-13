@@ -14,7 +14,7 @@
 --
 --   clk100  W5   100 MHz oscillator -> MMCM -> 75 MHz (miriv's frequency)
 --   btnC    U18  reset (active high)
---   btnU    T18  external interrupt (ext_irq), synchronized
+--   btnU    T18  external interrupt line, synchronized, into the interrupt controller (devices)
 --   RsRx    B18  UART RX (from the FT2232)
 --   RsTx    A18  UART TX (to the FT2232), 115200 8N1
 --   led(0)       MMCM locked
@@ -60,7 +60,7 @@ architecture rtl of top_basys3 is
   signal j_sel_adr, j_sel_wr, j_sel_rd : std_logic;
   signal j_tdo_adr, j_tdo_dta : std_logic;
 
-  signal ext_irq, tim_irq, tx : std_logic;
+  signal ext_line, ext_irq, tim_irq, tx : std_logic;
 
   signal mem_i_in,  mem_d_in  : mem_in_type;
   signal mem_i_out, mem_d_out : mem_out_type;
@@ -143,7 +143,7 @@ begin
       clk      => clk,
       res_n    => res_n,
       data_in  => btnU,
-      data_out => ext_irq
+      data_out => ext_line
       );
 
   core_inst : entity work.core
@@ -186,6 +186,8 @@ begin
       jtag_tdo_dta => j_tdo_dta,
 
       tim_irq => tim_irq,
+      ext_line => ext_line,
+      ext_irq  => ext_irq,
       rx      => RsRx,
       tx      => tx,
 

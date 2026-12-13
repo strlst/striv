@@ -1,5 +1,27 @@
 # Status log (newest first)
 
+## 2026-12-13: B15 fixed, privileged-spec interrupt model (core deviation D8; also B20)
+- D8 (owner-approved, built and verified in a scratch copy first): `mip.MEIP`/`mip.MTIP` are read-only levels
+  from the new external interrupt controller (`rtl/soc/irqctl.vhd`, byte 0xFFFF4000) and the timer;
+  `clint.vhd` removed; counter `val >= cmp` (B20); `mip` writes are ignored. Software and the sweep handler
+  clear their source. Spec basis (Volume II 20250508, 2.1, 3.1.9, 3.1.14, 3.2.1) quoted in the D8 entry.
+- Spec review before applying: two stale comments in `trap.vhd` fixed; logged **B21** (interrupt priority
+  software > external > timer, spec MEI > MSI > MTI; harmless while MSIP is read-only zero). `mie.MSIE`
+  stays writable (allowed).
+- New `asm/mip_ro` regression (read-only `mip`, all CSR write forms); `regress.list` takes optional
+  `tb_cpu` generics.
+- Board goldens re-recorded: `inttest.hw.txt` (timer interrupt through `mtimecmp`, no `mip` write) and FreeRTOS
+  `main.hw.txt` (real preemption, B6 stack overflow hook 18 times). The old FreeRTOS golden came from a stopped
+  timer: a tick lost to B15 is never raised again (board tick test: old core 0 ticks, D8 82).
+- Verification: unit 13 + 4 XFAIL; riscv-tests 63 + 2 (direct, `JTAG=1`, board); regressions 11/11 (direct,
+  `JTAG=1`), outputs unchanged, FreeRTOS +1 cycle; board 10/10; full sweep 0 wrong/0 hang, every pulse inside a
+  body taken; loader bitstream WNS +0.588 ns, 0 latches, 2534 LUT. The JTAG runs and the full sweep ran on the
+  scratch copy; the repo differs from it only by the two `trap.vhd` comments (same bitstream numbers).
+- Found on the way: neither `fpga/basys3/Makefile` (`$(ROOT)/sw/%.mif:` has no prerequisites) nor
+  `sim/regress.sh` rebuilds a program when its source changes. The first board run loaded a stale `inttest` from
+  2026-11-12 and failed; after `make -C sw/c inttest` it passed. Not fixed here; rebuild by hand after
+  changing software.
+
 ## 2026-12-13: B15 investigated; B19 fixed, MEM takes bubbles while mul/div is busy (core deviation D7)
 - B15 root cause (GHDL waveforms via `ghwdump`): the clint's one-cycle pulse is lost when decode is stalled
   (`osext_decode.vhd:69-71`), when decode is flushed (`:73-74`) or when MEM is flushed while the pulse is in EX

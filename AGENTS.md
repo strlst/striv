@@ -63,7 +63,7 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - [x] miriv unit benches run in GHDL (`sim/unit/run.sh`); stale references are marked XFAIL.
 - [x] Vivado non-project flow; timing met at 75 MHz (WNS +0.633 ns, 2365 LUT, 8 BRAM tiles).
 - [x] Toolchain: xPack riscv-none-elf-gcc 15.2.0-1 installed at /opt/xpack-riscv-none-elf-gcc-15.2.0-1, symlink /opt/riscv (on PATH); docs/notes/toolchain.md.
-- [x] GHDL program regression (`sim/regress.sh`): 10 programs incl. FreeRTOS, goldens independently checked.
+- [x] GHDL program regression (`sim/regress.sh`): 11 programs incl. FreeRTOS and `asm/mip_ro` (sim only), goldens independently checked.
 - [x] **Hardware (`fpga/basys3/hw_regress.sh`): 10/10 on the Basys 3**, incl. the FreeRTOS demo; interrupts,
       timer and preemptive FreeRTOS were also checked by hand. **Goal 1 reached.**
 - [x] **JTAG program loader** (`docs/notes/jtag-loader.md`): one loader bitstream, `make load|run PROG=x`
@@ -73,22 +73,23 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - [x] **riscv-tests** (`docs/notes/riscv-tests.md`): upstream rv32ui, rv32um, rv32mi as a pinned submodule with a striv
       environment; 63 pass, 2 expected failures (both allowed by the spec; B7-B10 and B16 fixed), identical in
       `sim/riscv_tests.sh`, with `JTAG=1`, and on the board (`fpga/basys3/hw_riscv_tests.sh`). **Goal 4 reached.**
-- Open (miriv-bugs.md): B2 timer off-by-one, B6 FreeRTOS demo stacks (B5 fixed 2026-11-30, B1 2026-12-13).
+- Open (miriv-bugs.md): B2 timer off-by-one, B6 FreeRTOS demo stacks, on the board too since D8 (B5 fixed
+  2026-11-30, B1 2026-12-13).
 - Core deviations from miriv so far: D1 mscratch read/write, D2 spec trap entry/mret with MPIE, no `trapped_reg`,
   D3 reserved OP-IMM shift encodings are illegal, D4 instruction-address-misaligned exception (raised in MEM) and
   JALR clears target bit 0, D5 every trap cancels the instruction in MEM and flushed instructions leave no trace,
-  D6 ALU result case without `others` (no latch), D7 MEM takes bubbles while mul/div is busy
+  D6 ALU result case without `others` (no latch), D7 MEM takes bubbles while mul/div is busy,
+  D8 privileged-spec interrupt model: read-only `mip` levels, `clint.vhd` removed
   (`docs/notes/core-deviations.md`).
-- Also logged (scheduled below, except B12): B12 OP funct7 not fully decoded, B15 interrupt pulse lost during a
-  flush or stall, B20 timer compare uses `>` (B11, B14, B17, B18 fixed 2026-12-11 in D5; B19 2026-12-13 in D7).
+- Also logged: B12 OP funct7 not fully decoded, B21 interrupt priority order (latent while MSIP is zero)
+  (B11, B14, B17, B18 fixed 2026-12-11 in D5; B19 2026-12-13 in D7; B15, B20 2026-12-13 in D8).
 - Next (owner's order, 2026-11-30; one at a time, each committed on its own; core changes reviewed as usual):
   1. ~~B5~~ (fixed 2026-11-30).
   2. ~~B11 + B14~~ (fixed 2026-12-11 with B17, B18 in D5: every trap cancels the instruction in MEM).
   3. ~~B1~~ (fixed 2026-12-13 in D6: the latch hid the ALU path from timing analysis).
-  4. **B15** (current): investigated 2026-12-13; owner chose the privileged-spec interrupt model. Two commits:
-     ~~D7~~ (B19, done) then **D8** (spec model: MEIP/MTIP read-only from an external interrupt controller and the
-     timer, counter `>=` = B20, read-only mip test). Here striv stops matching miriv's cycle baselines.
-  B12 stays open for now. Goal 5 (CI) comes after these.
+  4. ~~B15~~ (fixed 2026-12-13 with B19 in D7 and B20 in D8: privileged-spec interrupt model). Here striv
+     stopped matching miriv's cycle baselines.
+  B12 and B21 stay open for now. **Next: Goal 5 (CI).**
 
 ## Layout
 ```
@@ -107,8 +108,8 @@ README.md        public introduction: origin, quick start, layout, guide to the 
 ```
 
 ## Key facts (things that are easy to get wrong)
-- Memory map, CPU side (word addresses, 14 bits): data bits [13:12] `00`=DMEM, `10`=mtime/mtimecmp,
-  `11`=UART (status at byte -8, data at byte -4). IMEM is a separate port; `.text` links at 0x40000000.
+- Memory map, CPU side (word addresses, 14 bits): data bits [13:12] `00`=DMEM, `01`=external interrupt
+  controller (byte 0xFFFF4000: bit 0 = pending, any write clears it), `10`=mtime/mtimecmp, `11`=UART (status at byte -8, data at byte -4). IMEM is a separate port; `.text` links at 0x40000000.
   Each memory has 4096 words (16 KiB).
 - The `.mif` files are **not** Altera MIF. They hold one 32-bit hex word per line, in memory byte
   order (no byte swap; `hex2mif.pl`). The core swaps bytes internally, which is why the
@@ -121,6 +122,9 @@ README.md        public introduction: origin, quick start, layout, guide to the 
   the key those scans corrupted memory. End host scripts with disarm + BYPASS.
 - `mtval` is read-only zero (allowed by the spec; striv never sets it). `mstatus`: MIE, MPIE writable, MPP reads 11.
   Trap handlers must save `mepc`/`mstatus` before anything that can trap (spec behaviour since D2).
+- `mip` is read-only since D8 (privileged spec): MEIP follows the external interrupt controller, MTIP is
+  `mtime >= mtimecmp`, MSIP is zero. A handler clears its source (write 0xFFFF4000, move `mtimecmp`);
+  writing `mip` does nothing, and taking the trap does not clear it.
 - `build.tcl` fails on any latch: a latch gate is not a clock, so Vivado leaves its paths untimed (that hid the ALU
   path until D6). `alu.vhd`'s result `case` has no `others` on purpose, so a new `alu_op_type` value fails to compile.
 
