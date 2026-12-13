@@ -109,6 +109,7 @@ and these files are what keeps that work consistent from one session to the next
 | `docs/notes/unit-tests.md` | State of the unit benches taken over from miriv |
 | `docs/notes/core-deviations.md` | Every code change to the core since miriv, with diff and verification |
 | `docs/notes/miriv-bugs.md` | Suspected bugs in the original design, with evidence |
+| `docs/notes/ext-irq-pmod.md` | Future target: external interrupt lines on Pmod JA, driven by an MCU board |
 
 ## Origin and credits
 

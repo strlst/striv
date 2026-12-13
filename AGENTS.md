@@ -26,6 +26,11 @@ XC7A35T-1CPG236C)** with **Vivado 2023.2**, and simulates with **GHDL**.
 6. Evaluate whether Linux is feasible on striv on a Basys 3.
 7. Maybe move to SystemVerilog once the port is mature.
 
+Future targets (not ranked, not scheduled; picked up only when the owner says so):
+- **MCU interop over Pmod JA**: the 8 JA pins become external interrupt lines, driven by a Zephyr demo on a
+  Renesas RA4E1 prototyping board; a striv program reports each interrupt over the UART. Dependencies on the striv
+  side: `docs/notes/ext-irq-pmod.md`.
+
 Rules from the owner:
 - **Work on one goal at a time.** Combine goals only when there is a real
   opportunity and it adds no needless complexity.
@@ -96,7 +101,7 @@ fpga/basys3/     top_basys3.vhd, basys3.xdc, build.tcl, program.tcl, project.tcl
 sw/              asm/, c/, freertos/ (from miriv/software), toolchain.mk, c/host/ (host reference builds),
                  riscv-tests/ (Makefile, env/, upstream/ = git submodule; clone with --recursive)
 scripts/         uart_capture.py, format_vhdl.sh + vhdl_tokens.py (code style)
-docs/notes/      memory files: status, toolchain, hardware, porting, jtag-loader, miriv-bugs, unit-tests, code-style, riscv-tests, core-deviations
+docs/notes/      memory files: status, toolchain, hardware, porting, jtag-loader, miriv-bugs, unit-tests, code-style, riscv-tests, core-deviations, ext-irq-pmod
 README.md        public introduction: origin, quick start, layout, guide to the documentation (keep in step with this file)
 ```
 
