@@ -21,27 +21,31 @@ open-source GHDL.
 | Traps | M-mode exceptions and interrupts, CLINT-style timer (`mtime` / `mtimecmp`), one external interrupt |
 | Memory | 16 KiB instruction + 16 KiB data in block RAM, separate ports |
 | Peripherals | UART (115200 8N1), timer, JTAG program loader |
-| Clock | 75 MHz on the Basys 3 (about 2400 LUTs, 8 block RAMs) |
+| Clock | 75 MHz on the Basys 3 (about 2500 LUTs, 8 block RAMs) |
 | Software | bare-metal C and assembly, FreeRTOS 10.4.6 demo |
 
 ## Where it stands
 
-The port follows one rule: reproduce miriv exactly first, improve afterwards. The core in
-`rtl/core` is the original code, reformatted, plus a short list of documented fixes
-(`docs/notes/core-deviations.md`); everything Altera-specific around it (memories, FIFO, PLL,
-JTAG access) was rewritten portably or for Xilinx.
+The port followed one rule: reproduce miriv exactly first, improve afterwards. The first part
+is done, and the core in `rtl/core` has since moved on from the original: a series of reviewed
+changes fixes bugs in trap handling, interrupt delivery, CSRs and instruction decoding. Each
+change is documented with its reason, diff and verification in `docs/notes/core-deviations.md`.
+Everything Altera-specific around the core (memories, FIFO, PLL, JTAG access) was rewritten
+portably or for Xilinx.
 
 - **Runs on the board.** Ten test programs, including a preemptive FreeRTOS demo, pass on
-  real hardware and produce the same output in simulation.
+  real hardware. The same programs run in simulation as a regression against golden outputs.
 - **Programs load over JTAG.** One fixed bitstream; a new program is written into the
   memories over the board's own USB cable in about 0.1 s, without re-synthesis.
 - **Passes the upstream ISA tests.** 63 of the 65 applicable
   [riscv-tests](https://github.com/riscv-software-src/riscv-tests) (rv32ui, rv32um, rv32mi) pass
   in simulation and on the board; the other two fail in ways the specification allows (listed in
   `docs/notes/riscv-tests.md`).
-- **Next:** CI, then a look at whether Linux is
-  feasible on this board. Bugs found in the original are logged, not yet fixed
-  (`docs/notes/miriv-bugs.md`).
+- **Bugs from the original are being fixed, one at a time.** Most of those found so far are
+  fixed, in the core and in the software. `docs/notes/miriv-bugs.md` lists every bug with
+  its evidence and whether it is fixed or still open.
+- **Next:** the remaining open bugs, then CI, then a look at whether Linux is feasible on this
+  board.
 
 ## Quick start
 
@@ -79,12 +83,12 @@ of `run`.
 ## Repository layout
 
 ```
-rtl/core/      the miriv core, unchanged
-rtl/soc/       devices around it: block RAM, UART, timer, JTAG loader
+rtl/core/      the processor core: miriv's, with documented fixes
+rtl/soc/       devices around it: block RAM, UART, timer, interrupt controller, JTAG loader
 rtl/*.f        source lists, shared by GHDL and Vivado
 sim/           GHDL testbench, program regression with golden outputs, unit benches, interrupt sweep
 fpga/basys3/   top level, constraints, Vivado Tcl scripts, JTAG loading tools
-sw/            test programs: asm/, c/, freertos/
+sw/            test programs: asm/, c/, freertos/, riscv-tests/
 scripts/       UART capture, VHDL formatter
 docs/notes/    working notes (see below)
 ```
@@ -108,7 +112,7 @@ and these files are what keeps that work consistent from one session to the next
 | `docs/notes/riscv-tests.md` | The upstream riscv-tests on striv: environment, results, expected failures |
 | `docs/notes/unit-tests.md` | State of the unit benches taken over from miriv |
 | `docs/notes/core-deviations.md` | Every code change to the core since miriv, with diff and verification |
-| `docs/notes/miriv-bugs.md` | Suspected bugs in the original design, with evidence |
+| `docs/notes/miriv-bugs.md` | Bugs found in the original design and software, with evidence and state (fixed or open) |
 | `docs/notes/ext-irq-pmod.md` | Future target: external interrupt lines on Pmod JA, driven by an MCU board |
 
 ## Origin and credits
