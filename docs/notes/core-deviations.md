@@ -398,8 +398,8 @@ unchanged and only FreeRTOS moves by one cycle. On the board two goldens change:
   identical output.
 
 Open from the spec review: the interrupt priority in `trap.vhd` is software, external, timer; the spec
-asks for MEI, MSI, MTI (B21). With MSIP read-only zero the effective order is MEI before MTI, as
-required.
+asks for MEI, MSI, MTI (B21, fixed in D10). With MSIP read-only zero the effective order is MEI before
+MTI, as required.
 
 **Verification.** `status.md`, entry of the same date.
 - New regression entry `asm/mip_ro` (`EXT_IRQ_AT=300`): every CSR write form (`csrw`, `csrs`,
@@ -454,3 +454,30 @@ the trap cancels the instruction in MEM (D5), so `rd` is not written.
 - Board: `hw_regress.sh` 11/11, no golden changed; riscv-tests 63 + 2 allowed.
 - Loader bitstream: WNS +0.465 ns, WHS +0.059 ns, 0 latches, 0 critical warnings, 8 BRAM; 2534 LUT, 1252 FF. The
   critical path is still inside the multiplier.
+
+## D10 (2026-12-27): interrupt priority external, software, timer (fixes B21)
+
+**Why.** The privileged spec (3.1.9) handles simultaneous M-mode interrupts in the order MEI, MSI, MTI. miriv chose
+software before external.
+
+**Change.** `rtl/core/osext/trap.vhd`, process `async`: the `raise_int_m_external` branch now comes before the
+`raise_int_m_software` branch. The branches themselves are unchanged; the comment about clearing the pending bit moved
+to the branch that is now first, and one comment line names the order.
+
+**Scope.** Only the case where an external and a software interrupt are raised together without an exception. striv
+cannot reach it today: `mip.MSIP` is read-only zero (D8) and `int_vec` is tied to zero in `pipeline.vhd`. The change
+matters once a software interrupt source exists (a CLINT `msip` register), and only then can it be tested end to end.
+
+**Verification.** `status.md`, entry of the same date.
+- `trap` unit bench: one miriv vector expected the wrong order and was corrected; five vectors were added for
+  interrupts pending in `mip` with vectored `mtvec`. On the old `trap.vhd` exactly the three vectors with external and
+  software together fail; now all 27 pass.
+- Old and new `trap` side by side (scratch bench) over all 524288 combinations of `mstatus.MIE`, the implemented `mie`,
+  `mip`, `int_vec` and `exc_vec` bits, both `mtvec` modes, `mret` and `enable`: identical except in the 288 cases with
+  external and software together, where the new one reports external.
+- GHDL: unit benches 14 + 4 XFAIL; riscv-tests 63 + 2 allowed; program regression 12/12 and FreeRTOS with `JTAG=1`,
+  cycle counts unchanged.
+- Interrupt sweep, every cycle: all classes pass, 0 wrong, 0 hang, the same counts as D8.
+- Board: `hw_regress.sh` 11/11, no golden changed; riscv-tests 63 + 2 allowed.
+- Loader bitstream: WNS +0.549 ns (post-synthesis 0.814 ns, as before), WHS +0.037 ns, 0 latches, 0 critical warnings,
+  8 BRAM; 2538 LUT, 1252 FF. The critical path is still inside the multiplier.

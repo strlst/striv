@@ -1,5 +1,17 @@
 # Status log (newest first)
 
+## 2026-12-27: B21 fixed, interrupt priority external, software, timer (core deviation D10)
+- Owner-approved plan; two branches swapped in `trap.vhd`. No program can see the difference yet, because striv has no
+  software interrupt source.
+- The `trap` unit bench expected the wrong order: one vector corrected, five added (27 in total). An exhaustive
+  comparison of the old and new unit (524288 cases) differs only where external and software come together.
+- GHDL: unit benches 14 + 4 XFAIL; riscv-tests 63 + 2 allowed; program regression 12/12 and FreeRTOS with `JTAG=1`,
+  cycle counts unchanged; full interrupt sweep 0 wrong, 0 hang, same counts as D8.
+- Board: `hw_regress.sh` 11/11, no golden changed; riscv-tests 63 + 2 allowed.
+- Loader bitstream: WNS +0.549 ns (post-synthesis 0.814 ns, unchanged), WHS +0.037 ns, 0 latches, 0 critical warnings,
+  8 BRAM, 2538 LUT, 1252 FF.
+- Only B22 is open now.
+
 ## 2026-12-27: B12 fixed, reserved OP encodings are illegal (core deviation D9)
 - Owner-approved plan; `decode.vhd` +4 lines. New self-checking test `asm/illegal_op` covers all 1024 funct7/funct3
   combinations, in `regress.list` and `hw_regress.sh`. It fails on the old core at the first reserved encoding.

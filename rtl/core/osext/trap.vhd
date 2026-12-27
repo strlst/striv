@@ -198,9 +198,20 @@ begin
       wbtrapop.mepc.data(pc_type'high downto pc_type'low) <= pc_in;
       wbtrapop.mepc.write <= '1';
       choose_exception := true;
+      -- interrupts, in the priority order of the privileged spec: external, software, timer
+    elsif raise_int_m_external = '1' then
+      cause := to_unsigned(INT_CODE_M_EXTERNAL, 4);
+      -- the pending bit is cleared by its source (controller, mtimecmp), not by taking the trap
+      wbtrapop.mip.data(INT_CODE_M_EXTERNAL) <= '0';
+      wbtrapop.mip.write <= trapop.mip(INT_CODE_M_EXTERNAL);
+      wbtrapop.mcause.data(data_type'high) <= '1';
+      wbtrapop.mcause.data(data_type'high - 1 downto 0) <= std_logic_vector(to_unsigned(INT_CODE_M_EXTERNAL, 31));
+      wbtrapop.mcause.write <= '1';
+      wbtrapop.mepc.data(pc_type'high downto pc_type'low) <= pc_in;
+      wbtrapop.mepc.write <= '1';
+      choose_int_m_external := true;
     elsif raise_int_m_software = '1' then
       cause := to_unsigned(INT_CODE_M_SOFTWARE, 4);
-      -- the pending bit is cleared by its source (controller, mtimecmp), not by taking the trap
       wbtrapop.mip.data(INT_CODE_M_SOFTWARE) <= '0';
       wbtrapop.mip.write <= trapop.mip(INT_CODE_M_SOFTWARE);
       wbtrapop.mcause.data(data_type'high) <= '1';
@@ -210,16 +221,6 @@ begin
       wbtrapop.mepc.data(pc_type'high downto pc_type'low) <= pc_in;
       wbtrapop.mepc.write <= '1';
       choose_int_m_software := true;
-    elsif raise_int_m_external = '1' then
-      cause := to_unsigned(INT_CODE_M_EXTERNAL, 4);
-      wbtrapop.mip.data(INT_CODE_M_EXTERNAL) <= '0';
-      wbtrapop.mip.write <= trapop.mip(INT_CODE_M_EXTERNAL);
-      wbtrapop.mcause.data(data_type'high) <= '1';
-      wbtrapop.mcause.data(data_type'high - 1 downto 0) <= std_logic_vector(to_unsigned(INT_CODE_M_EXTERNAL, 31));
-      wbtrapop.mcause.write <= '1';
-      wbtrapop.mepc.data(pc_type'high downto pc_type'low) <= pc_in;
-      wbtrapop.mepc.write <= '1';
-      choose_int_m_external := true;
     elsif raise_int_m_timer = '1' then
       cause := to_unsigned(INT_CODE_M_TIMER, 4);
       wbtrapop.mip.data(INT_CODE_M_TIMER) <= '0';

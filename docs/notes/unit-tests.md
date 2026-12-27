@@ -5,7 +5,8 @@ not need `miriv/`). Run with `sim/unit/run.sh [test...]`.
 
 | Test | Result | Notes |
 |------|--------|-------|
-| alu, csr, memu, muldiv, regfile_passthrough, trap | PASS | unchanged benches |
+| alu, csr, memu, muldiv, regfile_passthrough | PASS | unchanged benches |
+| trap | PASS | One miriv vector expected software before external interrupts, against the privileged spec; corrected with D10. Five vectors added for interrupts pending in `mip` with vectored `mtvec` |
 | cache_mem | PASS (80/80) | bench changed: uses `work.devices` instead of `library bootloader` / `dev`; the in/out reference is a generic (default `*_2w`, which matches `cache_pkg` WAYS_LD=1; miriv symlinked one of three). Covers `rtl/soc` ram + delay (DMEM_DELAY=2) |
 | pipeline: minimal arith memory fwd startup | PASS | bench changed: ties the newer `ext_irq`/`tim_irq` ports to '0' |
 | pipeline: jump, mem_fwd | XFAIL | The stores are the same (same addresses, same data, same order, no wrong-path stores) but arrive 3 cycles **earlier**. The reference traces predate the osext branch predictor (`osext/bp.vhd`), which removes the taken-branch penalty |

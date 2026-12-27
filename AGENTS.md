@@ -79,9 +79,9 @@ See `docs/notes/status.md` for the detailed log. Short version:
   JALR clears target bit 0, D5 every trap cancels the instruction in MEM and flushed instructions leave no trace,
   D6 ALU result case without `others` (no latch), D7 MEM takes bubbles while mul/div is busy,
   D8 privileged-spec interrupt model: read-only `mip` levels, `clint.vhd` removed,
-  D9 reserved OP encodings (funct7) are illegal
+  D9 reserved OP encodings (funct7) are illegal, D10 interrupt priority external, software, timer
   (`docs/notes/core-deviations.md`).
-- Open: B21 interrupt priority order (latent while MSIP is zero), B22 CSR accesses that should trap do not (logged
+- Open: B22 CSR accesses that should trap do not (logged
   2026-12-27, not in the order below yet)
   (B11, B14, B17, B18 fixed 2026-12-11 in D5; B19 2026-12-13 in D7; B15, B20 2026-12-13 in D8).
 - Next (owner's order, 2026-11-30; one at a time, each committed on its own; core changes reviewed as usual):
@@ -92,7 +92,7 @@ See `docs/notes/status.md` for the detailed log. Short version:
      stopped matching miriv's cycle baselines.
   5. All remaining open bugs before CI (owner, 2026-12-13: CI is for finding regressions, the known bugs get
      fixed first): ~~B6~~ (fixed 2026-12-13, demo task stacks), ~~B2~~ (fixed 2026-12-27, `mtime` runs at 1 MHz),
-     ~~B12~~ (fixed 2026-12-27 in D9), then B21, one at a time.
+     ~~B12~~ (fixed 2026-12-27 in D9), ~~B21~~ (fixed 2026-12-27 in D10).
   Then Goal 5 (CI).
 
 ## Layout
