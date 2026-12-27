@@ -1,7 +1,7 @@
 -- striv: core + devices testbench (port of miriv/sim/tb/tb.vhd).
 --
 -- Same configuration as the miriv ModelSim flow: 10 ns clock, sim UART
--- (writes output.txt), timer ticks every TICK_CYCLES+1 cycles, no memory delay.
+-- (writes output.txt), timer ticks every TICK_CYCLES cycles, no memory delay.
 -- Additions:
 --   * stops after MAX_CYCLES, or once no UART write has happened for
 --     IDLE_CYCLES cycles after the first one (0 disables this)
@@ -25,7 +25,7 @@ entity tb_cpu is
     DMEM        : string  := "dmem.mif";
     MAX_CYCLES  : natural := 100000;
     IDLE_CYCLES : natural := 0;
-    TICK_CYCLES : natural := 2;
+    TICK_CYCLES : natural := 3;
     EXT_IRQ_AT  : natural := 0;    -- >0: pulse the external interrupt line for one cycle at this cycle
     -- true: synthesizable UART (as on hardware) + bit-level RX decoder writing output.txt;
     -- false: miriv's sim UART (file writer, never busy). Cycle counts differ between the two.

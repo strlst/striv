@@ -17,3 +17,6 @@ current RTL after review, or replace these benches with riscv-tests (goal 4).
 
 `jtag_mem` is a striv bench (not from miriv): the JTAG loader inside `devices`, driven by
 `sim/tb/jtag_bfm_pkg.vhd`. PASS.
+
+`counter` is a striv bench too: the timer `rtl/soc/counter.vhd`, checked in every cycle for ticks of 1, 2, 3 and 75
+cycles (tick length, B2; `irq` exactly while `mtime >= mtimecmp`, B20). PASS; it fails on the counter before the B2 fix.

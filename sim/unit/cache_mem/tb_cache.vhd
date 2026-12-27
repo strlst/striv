@@ -163,7 +163,7 @@ begin
       IMEM_DELAY => 0,
       DMEM_DELAY => 2, --0
       MEM_ADR_WIDTH => 13, -- miriv bootloader_sim ram default
-      TICK_CYCLES => 2,
+      TICK_CYCLES => 3,
       UART_SIM => true
       )
     port map (

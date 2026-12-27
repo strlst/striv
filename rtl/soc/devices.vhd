@@ -26,7 +26,7 @@ entity devices is
     CLK_FREQ   : natural := 75000000;
     -- striv additions (defaults = hardware configuration)
     MEM_ADR_WIDTH : natural := 12;    -- words per memory = 2**MEM_ADR_WIDTH (miriv hw: 12)
-    TICK_CYCLES   : natural := 0;     -- 0: CLK_FREQ/1e6, miriv sim used 2
+    TICK_CYCLES   : natural := 0;     -- cycles per mtime tick; 0: CLK_FREQ/1e6 (1 us)
     UART_SIM      : boolean := false; -- true: UART TX bytes go to output.txt
     JTAG_LOADER   : boolean := false;
     RUN_AT_POWERUP : std_logic := '1'  -- control bit 0 after configuration (JTAG_LOADER only)

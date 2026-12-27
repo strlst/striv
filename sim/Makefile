@@ -17,7 +17,7 @@ TOP        ?= tb_cpu
 
 MAX_CYCLES  ?= 2000000
 IDLE_CYCLES ?= 0
-TICK_CYCLES ?= 2
+TICK_CYCLES ?= 3
 
 HASH := \#
 strip_f = $(addprefix $(ROOT)/,$(shell grep -v -e '^[[:space:]]*$(HASH)' -e '^[[:space:]]*$$' $(1)))

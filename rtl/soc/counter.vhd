@@ -33,7 +33,7 @@ architecture impl of counter is
   constant CYCLE_PER_TICK : natural := cycles_per_tick;
   signal val : unsigned(2*DATA_WIDTH - 1 downto 0);
   signal cmp : unsigned(2*DATA_WIDTH - 1 downto 0);
-  signal cnt : natural range 0 to CYCLE_PER_TICK;
+  signal cnt : natural range 0 to CYCLE_PER_TICK - 1;
   signal val_vec : std_logic_vector(2*DATA_WIDTH - 1 downto 0);
 
   -- register of data type
@@ -97,7 +97,7 @@ begin
       mtimecmp_hi.reg <= ONES_DATA;
     elsif rising_edge(clk) then
       -- increment internal counter
-      if cnt = CYCLE_PER_TICK then
+      if cnt = CYCLE_PER_TICK - 1 then
         cnt <= 0;
         val <= val + 1;
       else

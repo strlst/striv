@@ -6,50 +6,50 @@ starting scheduler
 matmul: hello world, this is matmul
 matmul: calculating a 6x6 matrix
 matmul: C[0][0]: 0
-primesieve: hello world, tmatmul: C[0][1]: 0
-his is primesieve
+primesieve: hello world, matmul: C[0][1]: 0
+this is primesieve
 primesieve: calculating all prime number up to 64
-primesieve: new primenumbermatmul: C[0][2]: 0
- found: 2
+primesieve: new primenummatmul: C[0][2]: 0
+ber found: 2
 matmul: C[0][3]: 0
 primesieve: new primenumber found: 3
 matmul: C[0][4]: 0
-primesiematmul: C[0][5]: 0
-ve: new primenumber found: 5
+primatmul: C[0][5]: 0
+mesieve: new primenumber found: 5
 matmul: C[1][0]: 0
 primesieve: new primenumber found: 7
-matmul: primesieve: new primenumber found: 11
-C[1][1]: 6
+maprimesieve: new primenumber found: 11
+tmul: C[1][1]: 6
 primesieve: new primenumber found: 13
-matmul: C[1][2]: 12
-primesmatmul: C[1][3]: 18
-ieve: new primenumber found: 17
-matmul: C[1][4]: 24
+matmul: C[1][2]: 12primesieve: new primenumber found: 17
+
 primesieve: new primenumber found: 19
-matprimesieve: new primenumber found: 23
-mul: C[1][5]: 30
+matmul: C[1][3]: 18
+primesieve: newmatmul: C[1][4]: 24
+ primenumber found: 23
+matmul: C[1][5]: 30
 primesieve: new primenumber found: 29
-matmul: C[2][0]: 0
-pmatmul: C[2][1]: 12
-rimesieve: new primenumber found: 31
-matmul: C[2][2]: 24
-primesieve: new primenumber found: 3matmul: C[2][3]: 36
-7
-matmul: C[2][4]: 48
-primesieve: new primenumber found: 41
-matmul: C[2][5]: 60
-primesieve: matmul: C[3][0]: 0
-new primenumber found: 43
-matmul: C[3][1]: 18
-primesieve: new primenumber found: 47
-matmul: C[primesieve: new primenumber found: 53
-3][2]: 36
-primesieve: new primenumber found: 59
+matmul: C[primesieve: new primenumber found: 31
+2][0]: 0
+primesieve: new primenumber found: 37
+matmul: C[2][1]: 12
+primesmatmul: C[2][2]: 24
+ieve: new primenumber found: 41
+matmul: C[2][3]: 36
+primesieve: new primenumber found: 43
+mprimesieve: new primenumber found: 47
+atmul: C[2][4]: 48
+primesieve: new primenumber found: 53
+matmul: C[2][5]: 6primesieve: new primenumber found: 59
+0
+primesieve: new primenumber found: 61
+matmul: C[3][0]: 0
+primesieve: tamatmul: C[3][1]: 18
+sk completed
+matmul: C[3][2]: 36
 matmul: C[3][3]: 54
-primesimatmul: C[3][4]: 72
-eve: new primenumber found: 61
+matmul: C[3][4]: 72
 matmul: C[3][5]: 90
-primesieve: task completed
 matmul: C[4][0]: 0
 matmul: C[4][1]: 24
 matmul: C[4][2]: 48

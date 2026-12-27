@@ -73,14 +73,14 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - [x] **riscv-tests** (`docs/notes/riscv-tests.md`): upstream rv32ui, rv32um, rv32mi as a pinned submodule with a striv
       environment; 63 pass, 2 expected failures (both allowed by the spec; B7-B10 and B16 fixed), identical in
       `sim/riscv_tests.sh`, with `JTAG=1`, and on the board (`fpga/basys3/hw_riscv_tests.sh`). **Goal 4 reached.**
-- Open (miriv-bugs.md): B2 timer off-by-one (B5 fixed 2026-11-30, B1 and B6 2026-12-13).
+- Fixed outside the core (miriv-bugs.md): B5 2026-11-30, B6 2026-12-13, B2 timer off-by-one 2026-12-27.
 - Core deviations from miriv so far: D1 mscratch read/write, D2 spec trap entry/mret with MPIE, no `trapped_reg`,
   D3 reserved OP-IMM shift encodings are illegal, D4 instruction-address-misaligned exception (raised in MEM) and
   JALR clears target bit 0, D5 every trap cancels the instruction in MEM and flushed instructions leave no trace,
   D6 ALU result case without `others` (no latch), D7 MEM takes bubbles while mul/div is busy,
   D8 privileged-spec interrupt model: read-only `mip` levels, `clint.vhd` removed
   (`docs/notes/core-deviations.md`).
-- Also logged: B12 OP funct7 not fully decoded, B21 interrupt priority order (latent while MSIP is zero)
+- Open: B12 OP funct7 not fully decoded, B21 interrupt priority order (latent while MSIP is zero)
   (B11, B14, B17, B18 fixed 2026-12-11 in D5; B19 2026-12-13 in D7; B15, B20 2026-12-13 in D8).
 - Next (owner's order, 2026-11-30; one at a time, each committed on its own; core changes reviewed as usual):
   1. ~~B5~~ (fixed 2026-11-30).
@@ -89,7 +89,8 @@ See `docs/notes/status.md` for the detailed log. Short version:
   4. ~~B15~~ (fixed 2026-12-13 with B19 in D7 and B20 in D8: privileged-spec interrupt model). Here striv
      stopped matching miriv's cycle baselines.
   5. All remaining open bugs before CI (owner, 2026-12-13: CI is for finding regressions, the known bugs get
-     fixed first): ~~B6~~ (fixed 2026-12-13, demo task stacks), then B2, B12, B21, one at a time.
+     fixed first): ~~B6~~ (fixed 2026-12-13, demo task stacks), ~~B2~~ (fixed 2026-12-27, `mtime` runs at 1 MHz),
+     then B12, B21, one at a time.
   Then Goal 5 (CI).
 
 ## Layout
@@ -117,7 +118,8 @@ README.md        public introduction: origin, quick start, layout, guide to the 
   UART uses `wrdata(31:24)` and the counter swaps bytes.
 - `rtl/core/core.vhd` instantiates `cache(bypass)`: the data cache is **not** used in the reference build.
 - The UART is `/dev/ttyUSB1` (FT2232 interface 1); ttyUSB0 is the JTAG side.
-- Sim timer: `TICK_CYCLES=2` (as in miriv's bootloader_sim). Hardware uses CLK_FREQ/1e6.
+- Sim timer: `TICK_CYCLES=3`, the exact number of cycles per `mtime` tick since the B2 fix (miriv's 2 also gave
+  3 cycles). Hardware uses CLK_FREQ/1e6 = 75, so `mtime` counts microseconds.
 - JTAG loader: host address 0x0000 = DMEM, 0x1000 = IMEM, 0x3FFF = control (bit 0 = run). The address
   scan must carry the key (0x2A5C3 << 14); Vivado scans the USER registers on its own, and without
   the key those scans corrupted memory. End host scripts with disarm + BYPASS.

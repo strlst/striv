@@ -1,5 +1,19 @@
 # Status log (newest first)
 
+## 2026-12-27: B2 fixed, mtime ticks every N cycles instead of N + 1
+- `rtl/soc/counter.vhd` (owner-approved plan): `cnt` runs 0..N-1. Rate on the board, `c/mtime` against the host clock,
+  line fit over 38 s: 0.98679 MHz before (predicted 0.98684), 0.99995 MHz after.
+- Sim: `TICK_CYCLES` 2 -> 3 in `tb_cpu`, `sim/Makefile` and `cache_mem`, so a sim tick is still 3 cycles and the
+  goldens and cycle counts had to stay the same. They did.
+- New unit bench `counter` (N = 1, 2, 3, 75; `mtime` and `irq` checked in every cycle). It fails for every N on the
+  old counter.
+- Verification in GHDL: unit 14 + 4 XFAIL; riscv-tests 63 + 2; regression 11/11 and FreeRTOS with `JTAG=1`, cycle counts
+  identical; interrupt sweep `STRIDE=5` 0 wrong, 0 hang.
+- Loader bitstream: WNS +0.778 ns, WHS +0.070 ns, 0 latches, 0 critical warnings, 8 BRAM, 2536 LUT, 1252 FF.
+- Board: riscv-tests 63 + 2; `hw_regress.sh` 9/10 at first, FreeRTOS differed from its golden as expected: the tick is
+  750k cycles instead of 760k, so the tasks are preempted elsewhere. Three runs were identical, without the overflow
+  hook (B6), and the output is an exact interleaving of the two tasks' texts. `main.hw.txt` re-recorded, then PASS.
+
 ## 2026-12-13: B6 fixed, FreeRTOS demo task stacks 256 words
 - Owner: every open bug gets fixed before CI (B6, B2, B12, B21), one at a time.
 - Measured in a scratch build with 512-word stacks, from the fill patterns (0xa5 tasks, 0xee ISR stack), peaks in bytes:
