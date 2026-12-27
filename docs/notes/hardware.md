@@ -15,3 +15,14 @@
   programs over JTAG (`jtag-loader.md`). `fpga/basys3/program.tcl` programs any bitstream
   (Vivado hw_server, volatile). There is no flash programming yet.
 - pyserial is not installed. `scripts/uart_capture.py` uses termios only.
+
+## Reading the timing slack (WNS)
+- The worst path is inside the single-cycle multiplier (`muldiv2`), so the routed WNS mostly reflects how well that
+  block happened to be placed. Any netlist change, however unrelated, moves it.
+- Measured 2026-12-27 with 24 default-flow builds each, before and after D9, with small neutral changes to the placer
+  input: before, mean 0.565 ns (0.219 to 0.778); after, mean 0.548 ns (0.108 to 0.850). The difference is within the
+  noise, and the worst path was in the multiplier in every build.
+- A single routed WNS therefore cannot show a change smaller than about 0.3 to 0.4 ns. Compare the post-synthesis WNS
+  (0.814 ns both before and after D9) or several builds.
+- A build that misses timing stops with an error in `build.tcl`. If margin becomes a problem, try another place
+  directive first; an extra multiplier wait state would be a core change with its own plan.

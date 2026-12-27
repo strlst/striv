@@ -418,3 +418,39 @@ required.
   (GHDL and board) and D8 takes 2349 (GHDL) and 82 (board); in an ALU loop both take 198 (GHDL).
 - Loader bitstream: WNS +0.588 ns, WHS +0.058 ns, 0 latches, 0 critical warnings, 8 BRAM; 2534 LUT
   (-46), 1252 FF (-15).
+
+## D9 (2026-12-27): reserved OP encodings raise illegal instruction (fixes B12)
+
+**Why.** Of the 1024 funct7/funct3 combinations of the register-register opcode `OP` (0x33), RV32IM defines 18:
+funct7 0000000 (RV32I) and 0000001 (M) with every funct3, and 0100000 with funct3 000 (SUB) and 101 (SRA). miriv
+executed the other 1006 as one of the RV32I operations, so code built for an extension striv lacks (Zba, Zbb)
+computed wrong results silently. The unprivileged spec leaves the behaviour of reserved encodings open; an
+illegal-instruction exception is the choice already made for the shifts in D3.
+
+**Change.** `rtl/core/decode.vhd`, process `dec`, `OPC_OP`, after the funct3 `case` and inside
+`if funct7 /= "0000001"` (4 added lines, nothing else touched):
+
+```vhdl
+           end case;
++          -- funct7 0100000 exists only for SUB and SRA, every other value is reserved
++          if funct7 /= "0000000" and not (funct7 = "0100000" and (funct3 = "000" or funct3 = "101")) then
++            exc_illegal <= '1';
++          end if;
+         end if;
+```
+
+**Scope.** Only OP with a reserved funct7/funct3 combination. Defined encodings decode exactly as before, and the M
+operations (decoded in `osext_decode.vhd`) do not reach the new check. A reserved encoding still gets an `aluop`, but
+the trap cancels the instruction in MEM (D5), so `rd` is not written.
+
+**Verification.** `status.md`, entry of the same date.
+- New regression entry `asm/illegal_op` (GHDL and board), all 1024 encodings: a reserved one traps once with mcause 2
+  and mepc = the instruction and leaves `rd` alone; a defined one writes `rd` and does not trap; 1006 traps in total;
+  a reserved word behind a taken branch or jump does not trap. On the core before D9 it fails at the first reserved
+  encoding (funct7 0000010, funct3 000).
+- GHDL: unit benches 14 + 4 XFAIL; riscv-tests 63 + 2 allowed; program regression 12/12, the 11 older programs with
+  unchanged cycle counts; `asm/illegal_op` and FreeRTOS also with `JTAG=1`; interrupt sweep `STRIDE=5` 0 wrong, 0 hang,
+  same counts as before.
+- Board: `hw_regress.sh` 11/11, no golden changed; riscv-tests 63 + 2 allowed.
+- Loader bitstream: WNS +0.465 ns, WHS +0.059 ns, 0 latches, 0 critical warnings, 8 BRAM; 2534 LUT, 1252 FF. The
+  critical path is still inside the multiplier.

@@ -321,6 +321,10 @@ begin
               --assert false report "Decode error (OPC_OP) => INSTR: " & to_hstring(unsigned(instr_reg)) & " FUNCT3: " & to_hstring(unsigned(funct3)) severity error;
               exc_illegal <= '1';
           end case;
+          -- funct7 0100000 exists only for SUB and SRA, every other value is reserved
+          if funct7 /= "0000000" and not (funct7 = "0100000" and (funct3 = "000" or funct3 = "101")) then
+            exc_illegal <= '1';
+          end if;
         end if;
         -- wb
         write <= '1';

@@ -63,8 +63,8 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - [x] miriv unit benches run in GHDL (`sim/unit/run.sh`); stale references are marked XFAIL.
 - [x] Vivado non-project flow; timing met at 75 MHz (WNS +0.633 ns, 2365 LUT, 8 BRAM tiles).
 - [x] Toolchain: xPack riscv-none-elf-gcc 15.2.0-1 installed at /opt/xpack-riscv-none-elf-gcc-15.2.0-1, symlink /opt/riscv (on PATH); docs/notes/toolchain.md.
-- [x] GHDL program regression (`sim/regress.sh`): 11 programs incl. FreeRTOS and `asm/mip_ro` (sim only), goldens independently checked.
-- [x] **Hardware (`fpga/basys3/hw_regress.sh`): 10/10 on the Basys 3**, incl. the FreeRTOS demo; interrupts,
+- [x] GHDL program regression (`sim/regress.sh`): 12 programs incl. FreeRTOS, `asm/illegal_op` and `asm/mip_ro` (sim only), goldens independently checked.
+- [x] **Hardware (`fpga/basys3/hw_regress.sh`): 11/11 on the Basys 3**, incl. the FreeRTOS demo; interrupts,
       timer and preemptive FreeRTOS were also checked by hand. **Goal 1 reached.**
 - [x] **JTAG program loader** (`docs/notes/jtag-loader.md`): one loader bitstream, `make load|run PROG=x`
       without a Vivado build; `hw_regress.sh` 10/10 through it; `JTAG=1 sim/regress.sh` cycle-identical. **Goal 2 reached.**
@@ -78,9 +78,11 @@ See `docs/notes/status.md` for the detailed log. Short version:
   D3 reserved OP-IMM shift encodings are illegal, D4 instruction-address-misaligned exception (raised in MEM) and
   JALR clears target bit 0, D5 every trap cancels the instruction in MEM and flushed instructions leave no trace,
   D6 ALU result case without `others` (no latch), D7 MEM takes bubbles while mul/div is busy,
-  D8 privileged-spec interrupt model: read-only `mip` levels, `clint.vhd` removed
+  D8 privileged-spec interrupt model: read-only `mip` levels, `clint.vhd` removed,
+  D9 reserved OP encodings (funct7) are illegal
   (`docs/notes/core-deviations.md`).
-- Open: B12 OP funct7 not fully decoded, B21 interrupt priority order (latent while MSIP is zero)
+- Open: B21 interrupt priority order (latent while MSIP is zero), B22 CSR accesses that should trap do not (logged
+  2026-12-27, not in the order below yet)
   (B11, B14, B17, B18 fixed 2026-12-11 in D5; B19 2026-12-13 in D7; B15, B20 2026-12-13 in D8).
 - Next (owner's order, 2026-11-30; one at a time, each committed on its own; core changes reviewed as usual):
   1. ~~B5~~ (fixed 2026-11-30).
@@ -90,7 +92,7 @@ See `docs/notes/status.md` for the detailed log. Short version:
      stopped matching miriv's cycle baselines.
   5. All remaining open bugs before CI (owner, 2026-12-13: CI is for finding regressions, the known bugs get
      fixed first): ~~B6~~ (fixed 2026-12-13, demo task stacks), ~~B2~~ (fixed 2026-12-27, `mtime` runs at 1 MHz),
-     then B12, B21, one at a time.
+     ~~B12~~ (fixed 2026-12-27 in D9), then B21, one at a time.
   Then Goal 5 (CI).
 
 ## Layout

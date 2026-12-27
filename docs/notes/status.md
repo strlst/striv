@@ -1,5 +1,18 @@
 # Status log (newest first)
 
+## 2026-12-27: B12 fixed, reserved OP encodings are illegal (core deviation D9)
+- Owner-approved plan; `decode.vhd` +4 lines. New self-checking test `asm/illegal_op` covers all 1024 funct7/funct3
+  combinations, in `regress.list` and `hw_regress.sh`. It fails on the old core at the first reserved encoding.
+- GHDL: unit benches 14 + 4 XFAIL; riscv-tests 63 + 2 allowed; program regression 12/12, the 11 older programs with
+  unchanged cycle counts; `asm/illegal_op` and FreeRTOS also with `JTAG=1`; interrupt sweep `STRIDE=5` 0 wrong, 0 hang,
+  same counts as before.
+- Board: `hw_regress.sh` 11/11, no golden changed; riscv-tests 63 + 2 allowed.
+- Loader bitstream: WNS +0.465 ns, WHS +0.059 ns, 0 latches, 0 critical warnings, 8 BRAM, 2534 LUT, 1252 FF. Critical
+  path still the multiplier.
+- Found while planning, checked with a scratch program: CSR accesses that should trap do not (logged as **B22**, open).
+  The FENCE opcode does not check funct3 either (`fence.i` runs as a no-op); not logged as a bug, the owner will
+  research the FENCE implementation later.
+
 ## 2026-12-27: B2 fixed, mtime ticks every N cycles instead of N + 1
 - `rtl/soc/counter.vhd` (owner-approved plan): `cnt` runs 0..N-1. Rate on the board, `c/mtime` against the host clock,
   line fit over 38 s: 0.98679 MHz before (predicted 0.98684), 0.99995 MHz after.
