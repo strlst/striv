@@ -22,7 +22,7 @@ XC7A35T-1CPG236C)** with **Vivado 2023.2**, and simulates with **GHDL**.
    much as the JTAG scans instead of about 13 s of Vivado start-up.  (reached, see Status)
 4. Widen verification to the full `riscv-tests` suite.  (reached: B7-B10 fixed one at a time, every built test
    passes except the two the spec allows, see Status). `fence_i` stays skipped until Zifencei gets implemented some time later.
-5. CI on GitHub where it fits (GHDL sim and sw builds; no Vivado in CI). Waits until the open bugs below are dealt with.
+5. CI on GitHub where it fits (GHDL sim and sw builds; no Vivado in CI). Waits until every open bug below is fixed.
 6. Evaluate whether Linux is feasible on striv on a Basys 3.
 7. Maybe move to SystemVerilog once the port is mature.
 
@@ -73,8 +73,7 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - [x] **riscv-tests** (`docs/notes/riscv-tests.md`): upstream rv32ui, rv32um, rv32mi as a pinned submodule with a striv
       environment; 63 pass, 2 expected failures (both allowed by the spec; B7-B10 and B16 fixed), identical in
       `sim/riscv_tests.sh`, with `JTAG=1`, and on the board (`fpga/basys3/hw_riscv_tests.sh`). **Goal 4 reached.**
-- Open (miriv-bugs.md): B2 timer off-by-one, B6 FreeRTOS demo stacks, on the board too since D8 (B5 fixed
-  2026-11-30, B1 2026-12-13).
+- Open (miriv-bugs.md): B2 timer off-by-one (B5 fixed 2026-11-30, B1 and B6 2026-12-13).
 - Core deviations from miriv so far: D1 mscratch read/write, D2 spec trap entry/mret with MPIE, no `trapped_reg`,
   D3 reserved OP-IMM shift encodings are illegal, D4 instruction-address-misaligned exception (raised in MEM) and
   JALR clears target bit 0, D5 every trap cancels the instruction in MEM and flushed instructions leave no trace,
@@ -89,7 +88,9 @@ See `docs/notes/status.md` for the detailed log. Short version:
   3. ~~B1~~ (fixed 2026-12-13 in D6: the latch hid the ALU path from timing analysis).
   4. ~~B15~~ (fixed 2026-12-13 with B19 in D7 and B20 in D8: privileged-spec interrupt model). Here striv
      stopped matching miriv's cycle baselines.
-  B12 and B21 stay open for now. **Next: Goal 5 (CI).**
+  5. All remaining open bugs before CI (owner, 2026-12-13: CI is for finding regressions, the known bugs get
+     fixed first): ~~B6~~ (fixed 2026-12-13, demo task stacks), then B2, B12, B21, one at a time.
+  Then Goal 5 (CI).
 
 ## Layout
 ```

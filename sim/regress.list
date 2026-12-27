@@ -14,6 +14,6 @@ c/primesieve      3000000     200000
 asm/send_uart     5000        0
 # mip_ro: self-checking, every bit of mip read-only; needs one external interrupt pulse
 asm/mip_ro        100000      300   EXT_IRQ_AT=300
-# FreeRTOS demo: sim golden = reference behaviour incl. 2x "application stack overflow hook"
-# (miriv-bugs B6, demo stacks too small; only visible with sim's fast ticks). Board golden: *.hw.txt
+# FreeRTOS demo: the tasks interleave differently in sim and on the board (tick rate), so the board has its own
+# golden (*.hw.txt). An "application stack overflow hook" line in the output is a failure (miriv-bugs B6)
 freertos/demo/rv32izicsr-miriv-gcc/main  3000000  300000

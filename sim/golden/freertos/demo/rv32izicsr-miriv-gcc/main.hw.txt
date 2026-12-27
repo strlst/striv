@@ -14,8 +14,8 @@ primesieve: new primenumbermatmul: C[0][2]: 0
 matmul: C[0][3]: 0
 primesieve: new primenumber found: 3
 matmul: C[0][4]: 0
-primesimatmul: C[0][5]: 0
-eve: new primenumber found: 5
+primesiematmul: C[0][5]: 0
+ve: new primenumber found: 5
 matmul: C[1][0]: 0
 primesieve: new primenumber found: 7
 matmul: primesieve: new primenumber found: 11
@@ -30,8 +30,8 @@ matprimesieve: new primenumber found: 23
 mul: C[1][5]: 30
 primesieve: new primenumber found: 29
 matmul: C[2][0]: 0
-matmul: C[2][1]: 12
-primesieve: new primenumber found: 31
+pmatmul: C[2][1]: 12
+rimesieve: new primenumber found: 31
 matmul: C[2][2]: 24
 primesieve: new primenumber found: 3matmul: C[2][3]: 36
 7
@@ -42,42 +42,24 @@ primesieve: matmul: C[3][0]: 0
 new primenumber found: 43
 matmul: C[3][1]: 18
 primesieve: new primenumber found: 47
-matmul: C[application stack overflow hook
-primesieve: new primenumber found: 53
+matmul: C[primesieve: new primenumber found: 53
 3][2]: 36
-application stack overflow hook
-matmul: C[3][3]: 54
-application stack overflow hook
 primesieve: new primenumber found: 59
-matmul: C[3][4]: 72
-application stack overflow hook
+matmul: C[3][3]: 54
+primesimatmul: C[3][4]: 72
+eve: new primenumber found: 61
 matmul: C[3][5]: 90
-application stack overflow hook
-primesieve: new primenumber foundmatmul: C[4][0]: 0
-application stack overflow hook
-: 61
+primesieve: task completed
+matmul: C[4][0]: 0
 matmul: C[4][1]: 24
-application stack overflow hook
-primmatmul: C[4][2]: 48
-application stack overflow hook
-esieve: task completed
+matmul: C[4][2]: 48
 matmul: C[4][3]: 72
-application stack overflow hook
 matmul: C[4][4]: 96
-application stack overflow hook
 matmul: C[4][5]: 120
-application stack overflow hook
 matmul: C[5][0]: 0
-application stack overflow hook
 matmul: C[5][1]: 30
-application stack overflow hook
 matmul: C[5][2]: 60
-application stack overflow hook
 matmul: C[5][3]: 90
-application stack overflow hook
 matmul: C[5][4]: 120
-application stack overflow hook
 matmul: C[5][5]: 150
-application stack overflow hook
 matmul: task completed
-application stack overflow hook

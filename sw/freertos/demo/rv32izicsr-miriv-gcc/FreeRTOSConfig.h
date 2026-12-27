@@ -45,8 +45,10 @@
 #define USE_UART_PUT_AS_TRACE 1
 #define TRACE(x)  do { if (USE_UART_PUT_AS_TRACE) x; } while (0)
 
-// stack size (how many words to allocate)
-#define TASK_STACK_SIZE configMINIMAL_STACK_SIZE
+// stack size (how many words to allocate) of the demo tasks and the idle task
+// 256 words (1 KiB): task_matmul peaks at 520 B (its 336 B frame, the print helpers and a saved
+// interrupt context), so configMINIMAL_STACK_SIZE (128 words) overflowed (B6)
+#define TASK_STACK_SIZE 256
 
 #define MCAUSE_INT_MASK  0x80000000
 #define MCAUSE_CODE_MASK 0x7FFFFFFF

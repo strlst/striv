@@ -1,5 +1,17 @@
 # Status log (newest first)
 
+## 2026-12-13: B6 fixed, FreeRTOS demo task stacks 256 words
+- Owner: every open bug gets fixed before CI (B6, B2, B12, B21), one at a time.
+- Measured in a scratch build with 512-word stacks, from the fill patterns (0xa5 tasks, 0xee ISR stack), peaks in bytes:
+  task 2 (matmul) 520 in GHDL and on the board, task 1 456 (GHDL) / 488 (board), idle 136, ISR 16. The 512 B stacks
+  overflowed (task 2) or came within 24 B of the end (task 1; check method 2 looks at the last 16 B).
+- Fix: `TASK_STACK_SIZE` 256 words in `FreeRTOSConfig.h` (DMEM `.bss` +1536 B, `_end` 0x1660 of 0x4000).
+- GHDL: output = old golden minus its 2 hook lines; last UART byte at cycle 108992 (was 104556: bigger stacks to fill,
+  different preemption points). Board: three identical runs, no hook; the bytes equal the D8 board golden minus its 18
+  hook lines, only the interleaving moved. Both goldens updated.
+- The demo Makefile does not track `FreeRTOSConfig.h`: after changing it, `make clean` first (the first rebuild kept
+  the old stacks). Same family as the stale-program issue logged with D8.
+
 ## 2026-12-13: B15 fixed, privileged-spec interrupt model (core deviation D8; also B20)
 - D8 (owner-approved, built and verified in a scratch copy first): `mip.MEIP`/`mip.MTIP` are read-only levels
   from the new external interrupt controller (`rtl/soc/irqctl.vhd`, byte 0xFFFF4000) and the timer;
