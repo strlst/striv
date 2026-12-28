@@ -1,5 +1,9 @@
 # Status log (newest first)
 
+## 2026-12-27: roadmap, interactive FreeRTOS game demo before CI
+- Owner: a game demo with switches, buttons, LEDs and seven-segment display becomes Goal 5; CI moves to Goal 6 (older
+  entries call CI goal 5). Only planned, see `game-demo.md`.
+
 ## 2026-12-27: B21 fixed, interrupt priority external, software, timer (core deviation D10)
 - Owner-approved plan; two branches swapped in `trap.vhd`. No program can see the difference yet, because striv has no
   software interrupt source.

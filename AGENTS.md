@@ -22,9 +22,12 @@ XC7A35T-1CPG236C)** with **Vivado 2023.2**, and simulates with **GHDL**.
    much as the JTAG scans instead of about 13 s of Vivado start-up.  (reached, see Status)
 4. Widen verification to the full `riscv-tests` suite.  (reached: B7-B10 fixed one at a time, every built test
    passes except the two the spec allows, see Status). `fence_i` stays skipped until Zifencei gets implemented some time later.
-5. CI on GitHub where it fits (GHDL sim and sw builds; no Vivado in CI). Waits until every open bug below is fixed.
-6. Evaluate whether Linux is feasible on striv on a Basys 3.
-7. Maybe move to SystemVerilog once the port is mature.
+5. **Interactive FreeRTOS game demo** (owner, 2026-12-27): a multitasking game on the board; switches, LEDs and the
+   seven-segment display as memory-mapped devices, push buttons as interrupts, debug output over the UART. Working
+   choice: "Reactor" (not final). Candidates, dependencies, open decisions: `docs/notes/game-demo.md`.
+6. CI on GitHub where it fits (GHDL sim and sw builds; no Vivado in CI). Waits until every open bug below is fixed.
+7. Evaluate whether Linux is feasible on striv on a Basys 3.
+8. Maybe move to SystemVerilog once the port is mature.
 
 Future targets (not ranked, not scheduled; picked up only when the owner says so):
 - **MCU interop over Pmod JA**: the 8 JA pins become external interrupt lines, driven by a Zephyr demo on a
@@ -81,8 +84,7 @@ See `docs/notes/status.md` for the detailed log. Short version:
   D8 privileged-spec interrupt model: read-only `mip` levels, `clint.vhd` removed,
   D9 reserved OP encodings (funct7) are illegal, D10 interrupt priority external, software, timer
   (`docs/notes/core-deviations.md`).
-- Open: B22 CSR accesses that should trap do not (logged
-  2026-12-27, not in the order below yet)
+- Open: B22 CSR accesses that should trap do not (logged 2026-12-27)
   (B11, B14, B17, B18 fixed 2026-12-11 in D5; B19 2026-12-13 in D7; B15, B20 2026-12-13 in D8).
 - Next (owner's order, 2026-11-30; one at a time, each committed on its own; core changes reviewed as usual):
   1. ~~B5~~ (fixed 2026-11-30).
@@ -92,8 +94,8 @@ See `docs/notes/status.md` for the detailed log. Short version:
      stopped matching miriv's cycle baselines.
   5. All remaining open bugs before CI (owner, 2026-12-13: CI is for finding regressions, the known bugs get
      fixed first): ~~B6~~ (fixed 2026-12-13, demo task stacks), ~~B2~~ (fixed 2026-12-27, `mtime` runs at 1 MHz),
-     ~~B12~~ (fixed 2026-12-27 in D9), ~~B21~~ (fixed 2026-12-27 in D10).
-  Then Goal 5 (CI).
+     ~~B12~~ (fixed 2026-12-27 in D9), ~~B21~~ (fixed 2026-12-27 in D10), then B22.
+  Then Goal 5 (game demo), then Goal 6 (CI).
 
 ## Layout
 ```
@@ -107,7 +109,8 @@ fpga/basys3/     top_basys3.vhd, basys3.xdc, build.tcl, program.tcl, project.tcl
 sw/              asm/, c/, freertos/ (from miriv/software), toolchain.mk, c/host/ (host reference builds),
                  riscv-tests/ (Makefile, env/, upstream/ = git submodule; clone with --recursive)
 scripts/         uart_capture.py, format_vhdl.sh + vhdl_tokens.py (code style)
-docs/notes/      memory files: status, toolchain, hardware, porting, jtag-loader, miriv-bugs, unit-tests, code-style, riscv-tests, core-deviations, ext-irq-pmod
+docs/notes/      memory files: status, toolchain, hardware, porting, jtag-loader, miriv-bugs, unit-tests, code-style, riscv-tests, core-deviations, ext-irq-pmod,
+                 game-demo
 README.md        public introduction: origin, quick start, layout, guide to the documentation (keep in step with this file)
 ```
 

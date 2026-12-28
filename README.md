@@ -114,6 +114,7 @@ and these files are what keeps that work consistent from one session to the next
 | `docs/notes/core-deviations.md` | Every code change to the core since miriv, with diff and verification |
 | `docs/notes/miriv-bugs.md` | Bugs found in the original design and software, with evidence and state (fixed or open) |
 | `docs/notes/ext-irq-pmod.md` | Future target: external interrupt lines on Pmod JA, driven by an MCU board |
+| `docs/notes/game-demo.md` | Next goal: interactive FreeRTOS game demo with the board's switches, buttons, LEDs and display |
 
 ## Origin and credits
 
