@@ -169,36 +169,6 @@ architecture rtl of csr is
   -- debug/trace registers (not implemented)
   -- debug mode registers (not implemented)
 
-  constant MVENDORID_ADR  : csr_adr_type := X"F11";
-  constant MARCHID_ADR    : csr_adr_type := X"F12";
-  constant MIMPID_ADR     : csr_adr_type := X"F13";
-  constant MHARTID_ADR    : csr_adr_type := X"F14";
-  constant MCONFIGPTR_ADR : csr_adr_type := X"F15";
-  constant MSTATUS_ADR    : csr_adr_type := X"300";
-  constant MISA_ADR       : csr_adr_type := X"301";
-  constant MIE_ADR        : csr_adr_type := X"304";
-  constant MTVEC_ADR      : csr_adr_type := X"305";
-  constant MSTATUSH_ADR   : csr_adr_type := X"310";
-  constant MEPC_ADR       : csr_adr_type := X"341";
-  constant MCAUSE_ADR     : csr_adr_type := X"342";
-
-  constant MEDELEG_ADR        : csr_adr_type := X"302";
-  constant MIDELEG_ADR        : csr_adr_type := X"303";
-  constant MCOUNTEREN_ADR     : csr_adr_type := X"306";
-  constant MSCRATCH_ADR       : csr_adr_type := X"340";
-  constant MTVAL_ADR          : csr_adr_type := X"343";
-  constant MIP_ADR            : csr_adr_type := X"344";
-  constant MTINST_ADR         : csr_adr_type := X"34A";
-  constant MTVAL2_ADR         : csr_adr_type := X"34B";
-  constant MENVCFG_ADR        : csr_adr_type := X"30A";
-  constant MENVCFGH_ADR       : csr_adr_type := X"31A";
-  constant MSECCFG_ADR        : csr_adr_type := X"747";
-  constant MSECCFGH_ADR       : csr_adr_type := X"757";
-  constant MCYCLE_ADR         : csr_adr_type := X"B00";
-  constant MINSTRET_ADR       : csr_adr_type := X"B02";
-  constant MCYCLEH_ADR        : csr_adr_type := X"B80";
-  constant MINSTRETH_ADR      : csr_adr_type := X"B82";
-  constant MCOUNTINHIBIT_ADR  : csr_adr_type := X"320";
   constant UNALLOWED_ADR_1    : csr_adr_type := X"B01";
   constant UNALLOWED_ADR_2    : csr_adr_type := X"B81";
   constant UNALLOWED_ADR_3    : csr_adr_type := X"321";

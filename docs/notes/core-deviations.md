@@ -481,3 +481,60 @@ matters once a software interrupt source exists (a CLINT `msip` register), and o
 - Board: `hw_regress.sh` 11/11, no golden changed; riscv-tests 63 + 2 allowed.
 - Loader bitstream: WNS +0.549 ns (post-synthesis 0.814 ns, as before), WHS +0.037 ns, 0 latches, 0 critical warnings,
   8 BRAM; 2538 LUT, 1252 FF. The critical path is still inside the multiplier.
+
+## D11 (2026-12-28): absent CSRs and writes to read-only CSRs are illegal (fixes B22)
+
+**Why.** miriv never checked CSR addresses: reading a CSR it does not have gave 0, and writes to such a CSR or to a
+read-only one were ignored. The privileged spec (CSR address mapping conventions) requires an illegal-instruction
+exception for a write to a read-only CSR. It leaves accesses to a nonexistent CSR reserved; trapping there too is the
+choice already made for reserved encodings in D3 and D9, and it lets software probe for a CSR by catching the trap.
+
+**Change.** `rtl/core/osext/osext_decode.vhd`: a function `csr_exists`, and a check in the `OPC_CSR` branch after `csrop`
+is chosen (below). The CSR address constants moved unchanged from `csr.vhd` to `osext_core_pkg.vhd`, so that both files
+use one list; the missing ones (`cycle`, `instret`, their high halves, `tselect`, `tdata1`, `tdata2`, first and last
+`mhpm*`) were added, and the MRET decoding uses `MEPC_ADR` instead of a literal. All 42 were compared with the privileged spec (20240411), `riscv-opcodes` and `encoding.h`.
+
+```vhdl
++        -- a CSR that does not exist, or a write to a read-only one (address bits 11:10 = 11)
++        if os_out.funct3 /= "000" and (not csr_exists(os_out.instr_reg(csr_range_t))
++          or (csrwrite = '1' and os_out.instr_reg(31 downto 30) = "11")) then
++          -- no CSR operation: a CSR write in MEM would hold off its own trap
++          csrop <= CSR_NOP;
++          exc_illegal_instr <= '1';
++        end if;
+```
+
+`csrop <= CSR_NOP` matters: since D5 no trap is taken while a CSR write is in MEM, so without it an illegal write would
+block its own trap.
+
+**The 114 CSRs that exist:**
+
+| CSRs | Addresses | Remark |
+|---|---|---|
+| mvendorid, marchid, mimpid, mhartid, mconfigptr | F11-F15 | read-only |
+| mstatus, misa, mie, mtvec, mstatush | 300, 301, 304, 305, 310 | |
+| mscratch, mepc, mcause, mtval, mip | 340-344 | |
+| mcycle, minstret, high halves | B00, B02, B80, B82 | read 0 until B23 |
+| mhpmcounter3-31, high halves, mhpmevent3-31 | B03-B1F, B83-B9F, 323-33F | read 0 |
+| mcountinhibit | 320 | reads 0: nothing inhibited |
+| cycle, instret, high halves | C00, C02, C80, C82 | read-only, read 0 until B23; `rv32mi-zicntr` reads them |
+| tselect, tdata1, tdata2 | 7A0-7A2 | read 0 (type 0: no trigger); `rv32mi-breakpoint` writes `tselect` without catching a trap |
+
+**Visible changes.** Everything else traps, also CSRs that `csr.vhd` names without implementing them: medeleg, mideleg,
+mcounteren, menvcfg, mseccfg, mtinst, mtval2, the PMP registers. `time` (C01) traps as well. Start-up code that writes
+medeleg or PMP registers has to set `mtvec` first. `unimp` (`csrrw x0, cycle, x0`) now traps, as it is meant to.
+`rv32mi-pmpaddr` stays an expected failure: its own handler now reports the trap.
+
+**Verification.** `status.md`, entry of the same date.
+- New unit bench `osext_decode`: all 4096 addresses with all six CSR instructions, rs1 and rd zero and nonzero, plus
+  ECALL, EBREAK, MRET, WFI (98308 cases) against its own CSR list. On the old decoder exactly the 95712 accesses that
+  must trap fail; now 0.
+- New regression entry `asm/illegal_csr`: every existing CSR read and written, 46 absent ones, `unimp`, and illegal
+  accesses behind a taken branch and jump; one trap, mcause 2, mepc, rd unchanged. Fails on the old core.
+- GHDL: unit benches 15 + 4 XFAIL; riscv-tests 63 + 2 allowed; program regression 13/13, the 12 older programs with
+  unchanged cycle counts; FreeRTOS and `asm/illegal_csr` also with `JTAG=1`.
+- Interrupt sweep, every cycle: all classes pass, 0 wrong, 0 hang, the same counts as D8 (earlier passes were disturbed
+  by GHDL crashes, `status.md`).
+- Loader bitstream: WNS +0.788 ns (post-synthesis 0.814 ns, as before), WHS +0.035 ns, 0 latches, 0 critical warnings,
+  8 BRAM; 2564 LUT, 1252 FF. Critical path inside the multiplier; the new check has more than 4.9 ns of slack.
+- Board: `hw_regress.sh` 12/12, no older golden changed; riscv-tests 63 + 2 allowed.

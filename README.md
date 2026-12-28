@@ -33,7 +33,7 @@ change is documented with its reason, diff and verification in `docs/notes/core-
 Everything Altera-specific around the core (memories, FIFO, PLL, JTAG access) was rewritten
 portably or for Xilinx.
 
-- **Runs on the board.** Eleven test programs, including a preemptive FreeRTOS demo, pass on
+- **Runs on the board.** Twelve test programs, including a preemptive FreeRTOS demo, pass on
   real hardware. The same programs run in simulation as a regression against golden outputs.
 - **Programs load over JTAG.** One fixed bitstream; a new program is written into the
   memories over the board's own USB cable in about 0.1 s, without re-synthesis.

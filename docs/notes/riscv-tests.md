@@ -52,7 +52,7 @@ Exit status 1 on an unexpected failure **or an unexpected pass** (XPASS), so
 | Test | Symptom | Cause | Bug? |
 |------|---------|-------|------|
 | rv32ui-ma_data | unexpected trap | striv raises load/store-address-misaligned; the test needs misaligned accesses to work | no, allowed by the spec |
-| rv32mi-pmpaddr | test 1 | PMP not implemented; `pmpaddr0` reads 0 after writing all ones | no, PMP is optional |
+| rv32mi-pmpaddr | test 1 | PMP not implemented. Since D11 its CSRs trap, and the test's own handler reports that as test 1 (before: `pmpaddr0` read 0) | no, PMP is optional |
 
 B7 to B10 are in `miriv-bugs.md` with the experiments behind them. All four are fixed
 (D1-D4; `rv32mi-csr`, `rv32mi-sbreak`, `rv32mi-shamt`, `rv32mi-ma_fetch` pass); fixing B9 also needed B16. The owner decided to fix
@@ -63,8 +63,9 @@ all built tests pass. `fence_i` stays skipped until Zifencei is implemented.
 - The tests share a testbench run directory layout of their own
   (`sim/build/riscv-tests[-jtag]/<test>/`), so they run in parallel without touching
   `sim/build/output.txt`.
-- `rv32mi-breakpoint` passes only because striv has no debug triggers (`tselect`), which
-  the test detects and skips. `rv32mi-zicntr` and `instret_overflow` pass.
+- `rv32mi-breakpoint` passes only because striv has no debug triggers, which
+  the test detects and skips. It writes `tselect` without catching a trap, so `tselect`, `tdata1` and `tdata2` must exist
+  (they read 0, D11). `rv32mi-zicntr` and `instret_overflow` pass.
 - The assembler accepts `.option rvc` inside `ma_fetch.S` although the build is
   `rv32im_zicsr`; that is intended by the test.
 - GCC flags are the project's (`-march=rv32im_zicsr -mabi=ilp32`), plus

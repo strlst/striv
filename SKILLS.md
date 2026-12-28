@@ -160,7 +160,7 @@ make -C fpga/basys3 load PROG=c/helloworld
 fpga/basys3/hw_regress.sh [prog...]
 ```
 Loads and checks every program that has a board golden, all on the one loader bitstream.
-About 1.5 minutes for the eleven programs. `BAKED=1` uses one bitstream per program instead
+About 1.5 minutes for the twelve programs. `BAKED=1` uses one bitstream per program instead
 (about 5 minutes of Vivado each; several builds run fine in parallel: 16 cores, 30 GB).
 
 ## S8 Open in the Vivado GUI

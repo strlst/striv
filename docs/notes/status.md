@@ -1,5 +1,23 @@
 # Status log (newest first)
 
+## 2026-12-28: B22 fixed, absent CSRs and writes to read-only CSRs trap (core deviation D11)
+- Owner-approved plan; `osext_decode.vhd`, with the CSR address constants moved from `csr.vhd` to
+  `osext_core_pkg.vhd`. New unit bench `osext_decode` (exhaustive) and new program `asm/illegal_csr`; both fail on the old core.
+- GHDL: unit benches 15 + 4 XFAIL; riscv-tests 63 + 2 allowed; program regression 13/13, older cycle counts unchanged;
+  interrupt sweep every cycle 0 wrong, 0 hang, same counts as D8.
+- **GHDL crashes at random since the restart on 2026-12-28.** 17 of about 5100 sweep runs died with changing errors
+  (SIGBUS, null access, failed checks in `grt-signals`), partly during elaboration. `irq_sweep.sh` hides the message and
+  reports such a run as `hang`. Crashed pulses pass when repeated, and every pulse has a valid result from one of two
+  passes. The core before D11 crashes as well (1 of 2781 short runs, D11 1 of 2782), so the change is not the cause.
+  Hashing 171 GiB under load found no memory error. The full sweep on 2026-12-27 and the last one on
+  2026-12-28 had no crash with the same GHDL and kernel. Cause open.
+- Loader bitstream: WNS +0.788 ns (post-synthesis 0.814 ns), WHS +0.035 ns, 0 latches, 2564 LUT, 1252 FF.
+- Board: `hw_regress.sh` 12/12, no older golden changed; riscv-tests 63 + 2 allowed.
+- Before that, opening `/dev/ttyUSB0` and `/dev/ttyUSB1` gave an I/O error for some hours although `lsusb` listed the board;
+  cause not known. `make run` then waits forever, because the capture script exits before it creates its ready file
+  (not fixed).
+- `mcycle`/`minstret` logged as B23 (not implemented); owner: before CI.
+
 ## 2026-12-27: roadmap, interactive FreeRTOS game demo before CI
 - Owner: a game demo with switches, buttons, LEDs and seven-segment display becomes Goal 5; CI moves to Goal 6 (older
   entries call CI goal 5). Only planned, see `game-demo.md`.

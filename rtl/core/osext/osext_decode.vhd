@@ -58,6 +58,25 @@ architecture rtl of osext_decode is
   -- out mem
   signal trapop : trap_op_type;
 
+  -- CSRs that exist on striv (machine mode only, no PMP), those that always read 0 included
+  pure function csr_exists(adr : csr_adr_type) return boolean is
+  begin
+    case adr is
+      when MVENDORID_ADR | MARCHID_ADR | MIMPID_ADR | MHARTID_ADR | MCONFIGPTR_ADR |
+        MSTATUS_ADR | MISA_ADR | MIE_ADR | MTVEC_ADR | MSTATUSH_ADR |
+        MSCRATCH_ADR | MEPC_ADR | MCAUSE_ADR | MTVAL_ADR | MIP_ADR |
+        MCYCLE_ADR | MINSTRET_ADR | MCYCLEH_ADR | MINSTRETH_ADR |
+        CYCLE_ADR | INSTRET_ADR | CYCLEH_ADR | INSTRETH_ADR |
+        MCOUNTINHIBIT_ADR |
+        TSELECT_ADR | TDATA1_ADR | TDATA2_ADR =>
+        return true;
+      when others =>
+        return (unsigned(adr) >= unsigned(MHPMCOUNTER3_ADR) and unsigned(adr) <= unsigned(MHPMCOUNTER31_ADR))
+          or (unsigned(adr) >= unsigned(MHPMCOUNTER3H_ADR) and unsigned(adr) <= unsigned(MHPMCOUNTER31H_ADR))
+          or (unsigned(adr) >= unsigned(MHPMEVENT3_ADR) and unsigned(adr) <= unsigned(MHPMEVENT31_ADR));
+    end case;
+  end function;
+
 begin
 
   sync : process(clk, res_n) is
@@ -170,7 +189,7 @@ begin
               when SYSCALL_MRET =>
                 -- cause read of MEPC on MRET
                 csrop <= CSR_CSRRW;
-                csraddr <= X"341";
+                csraddr <= MEPC_ADR;
                 sys_mret <= '1';
               when SYSCALL_WFI =>
                 -- WFI implemented as a NOP (legal according to the spec)
@@ -189,6 +208,14 @@ begin
           when others =>
             exc_illegal_instr <= '1';
         end case;
+
+        -- a CSR that does not exist, or a write to a read-only one (address bits 11:10 = 11)
+        if os_out.funct3 /= "000" and (not csr_exists(os_out.instr_reg(csr_range_t))
+          or (csrwrite = '1' and os_out.instr_reg(31 downto 30) = "11")) then
+          -- no CSR operation: a CSR write in MEM would hold off its own trap
+          csrop <= CSR_NOP;
+          exc_illegal_instr <= '1';
+        end if;
       when others => null;
     end case;
   end process;

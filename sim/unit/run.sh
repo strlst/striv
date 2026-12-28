@@ -22,13 +22,13 @@ mapfile -t CORE < <(grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' "$ROOT/rtl/c
 # test -> "stop-time" (from the miriv Makefiles; run -all -> empty)
 declare -A STOP=(
     [alu]=5us [cache_mem]=5us [csr]=5us [memu]= [muldiv]=100us
-    [regfile]= [regfile_passthrough]= [trap]=5us [wb]=5us [pipeline]=5us [jtag_mem]= [counter]=
+    [regfile]= [regfile_passthrough]= [trap]=5us [wb]=5us [pipeline]=5us [jtag_mem]= [counter]= [osext_decode]=
 )
 # tests whose reference data is known to be stale (see docs/notes/unit-tests.md)
 declare -A XFAIL=( [pipeline:jump]=1 [pipeline:mem_fwd]=1 [regfile]=1 [wb]=1 )
 
 TESTS=("$@")
-[ ${#TESTS[@]} -eq 0 ] && TESTS=(alu csr memu muldiv regfile regfile_passthrough trap wb cache_mem pipeline jtag_mem counter)
+[ ${#TESTS[@]} -eq 0 ] && TESTS=(alu csr memu muldiv regfile regfile_passthrough trap wb cache_mem pipeline jtag_mem counter osext_decode)
 
 pass=0; fail=0; xfail=0; failed=()
 

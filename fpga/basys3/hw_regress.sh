@@ -7,7 +7,7 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PROGS=("$@")
 [ ${#PROGS[@]} -eq 0 ] && PROGS=(c/helloworld c/md5 c/sort c/multiply c/towers c/powers c/matmul
-                               c/primesieve c/inttest asm/illegal_op freertos/demo/rv32izicsr-miriv-gcc/main)
+                               c/primesieve c/inttest asm/illegal_op asm/illegal_csr freertos/demo/rv32izicsr-miriv-gcc/main)
 bit=loader-bit; run=run
 [ -n "${BAKED:-}" ] && { bit=bit-baked; run=run-baked; }
 pass=0; fail=0; failed=()
