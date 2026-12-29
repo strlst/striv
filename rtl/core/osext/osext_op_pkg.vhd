@@ -74,11 +74,13 @@ package osext_op_pkg is
   type osext_mem_op_type is
     record
     prediction : std_logic;
+    instret    : std_logic;  -- counts in minstret when it retires (0: bubble)
     trapop     : trap_op_type;
   end record;
 
   constant OSEXT_MEM_NOP : osext_mem_op_type := (
     '0',      -- prediction
+    '0',      -- instret
     TRAP_NOP  -- trapop
     );
 

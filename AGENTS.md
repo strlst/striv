@@ -66,8 +66,8 @@ See `docs/notes/status.md` for the detailed log. Short version:
 - [x] miriv unit benches run in GHDL (`sim/unit/run.sh`); stale references are marked XFAIL.
 - [x] Vivado non-project flow; timing met at 75 MHz (WNS +0.633 ns, 2365 LUT, 8 BRAM tiles).
 - [x] Toolchain: xPack riscv-none-elf-gcc 15.2.0-1 installed at /opt/xpack-riscv-none-elf-gcc-15.2.0-1, symlink /opt/riscv (on PATH); docs/notes/toolchain.md.
-- [x] GHDL program regression (`sim/regress.sh`): 13 programs incl. FreeRTOS, `asm/illegal_op`, `asm/illegal_csr` and `asm/mip_ro` (sim only), goldens independently checked.
-- [x] **Hardware (`fpga/basys3/hw_regress.sh`): 12/12 on the Basys 3**, incl. the FreeRTOS demo; interrupts,
+- [x] GHDL program regression (`sim/regress.sh`): 14 programs incl. FreeRTOS, `asm/illegal_op`, `asm/illegal_csr`, `asm/counters` and `asm/mip_ro` (sim only), goldens independently checked.
+- [x] **Hardware (`fpga/basys3/hw_regress.sh`): 13/13 on the Basys 3**, incl. the FreeRTOS demo; interrupts,
       timer and preemptive FreeRTOS were also checked by hand. **Goal 1 reached.**
 - [x] **JTAG program loader** (`docs/notes/jtag-loader.md`): one loader bitstream, `make load|run PROG=x`
       without a Vivado build; `hw_regress.sh` 10/10 through it; `JTAG=1 sim/regress.sh` cycle-identical. **Goal 2 reached.**
@@ -83,9 +83,9 @@ See `docs/notes/status.md` for the detailed log. Short version:
   D6 ALU result case without `others` (no latch), D7 MEM takes bubbles while mul/div is busy,
   D8 privileged-spec interrupt model: read-only `mip` levels, `clint.vhd` removed,
   D9 reserved OP encodings (funct7) are illegal, D10 interrupt priority external, software, timer,
-  D11 absent CSRs and writes to read-only CSRs are illegal
+  D11 absent CSRs and writes to read-only CSRs are illegal, D12 `mcycle` and `minstret` count
   (`docs/notes/core-deviations.md`).
-- Open: B23 `mcycle`/`minstret` not implemented
+- Open: no known bug
   (B11, B14, B17, B18 fixed 2026-12-11 in D5; B19 2026-12-13 in D7; B15, B20 2026-12-13 in D8).
 - Next (owner's order, 2026-11-30; one at a time, each committed on its own; core changes reviewed as usual):
   1. ~~B5~~ (fixed 2026-11-30).
@@ -96,9 +96,8 @@ See `docs/notes/status.md` for the detailed log. Short version:
   5. All remaining open bugs before CI (owner, 2026-12-13: CI is for finding regressions, the known bugs get
      fixed first): ~~B6~~ (fixed 2026-12-13, demo task stacks), ~~B2~~ (fixed 2026-12-27, `mtime` runs at 1 MHz),
      ~~B12~~ (fixed 2026-12-27 in D9), ~~B21~~ (fixed 2026-12-27 in D10), ~~B22~~ (fixed
-     2026-12-28 in D11), then B23
-     (`mcycle`/`minstret` are not implemented; owner, 2026-12-28).
-  Then Goal 5 (game demo), then Goal 6 (CI).
+     2026-12-28 in D11), ~~B23~~ (`mcycle`/`minstret`, implemented 2026-12-28 in D12).
+  Now Goal 5 (game demo), then Goal 6 (CI).
 
 ## Layout
 ```
@@ -133,6 +132,8 @@ README.md        public introduction: origin, quick start, layout, guide to the 
   the key those scans corrupted memory. End host scripts with disarm + BYPASS.
 - CSR addresses are constants in `osext_core_pkg.vhd`. The CSRs that exist are listed in `osext_decode.vhd` (`csr_exists`,
   D11); any other address traps. A new CSR has to be added there and in the `osext_decode` unit bench, not only in `csr.vhd`.
+- `minstret` counts through the bit `instret` in `osext_mem_op_type` (D12): anything that puts bubbles or copies into
+  MEM must clear it. Timing margin is thin since D12 (WNS +0.219 ns, worst path in the multiplier).
 - `mtval` is read-only zero (allowed by the spec; striv never sets it). `mstatus`: MIE, MPIE writable, MPP reads 11.
   Trap handlers must save `mepc`/`mstatus` before anything that can trap (spec behaviour since D2).
 - `mip` is read-only since D8 (privileged spec): MEIP follows the external interrupt controller, MTIP is

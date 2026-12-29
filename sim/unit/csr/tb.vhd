@@ -237,6 +237,8 @@ begin
       flush => '0',
       ext_irq => '0',
       tim_irq => '0',
+      instret_mem => '0',
+      instret_retire => '0',
       -- inputs
       op => inp.op,
       writedata => inp.writedata,

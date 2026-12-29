@@ -32,6 +32,10 @@ entity csr is
     -- from WB
     wbtrapop : in wb_trap_op_type;
 
+    -- from MEM: the instruction there counts in minstret; it retires in this cycle
+    instret_mem    : in std_logic;
+    instret_retire : in std_logic;
+
     trapop_in  : in trap_op_type;
     trapop_out : out trap_op_type;
 
@@ -162,6 +166,13 @@ architecture rtl of csr is
   signal minstreth    : data_type_reg_t := ZERO_REG;
   signal mhpmcounterh : csrs_array_t(3 to 31) := (others => ZERO_REG);
 
+  -- mcycle and minstret as 64-bit counters; minstret_now includes the instruction in MEM
+  signal mcycle_next64  : std_logic_vector(63 downto 0);
+  signal minstret_now64 : std_logic_vector(63 downto 0);
+  signal minstret_now   : data_type;
+  signal minstreth_now  : data_type;
+  signal counterdata    : data_type;
+
   -- machine counter setup
   signal mcountinhibit : data_type_reg_t := ZERO_REG;
   signal mhpmevent     : csrs_array_t(3 to 31) := (others => ZERO_REG);
@@ -278,10 +289,6 @@ begin
         end loop;
 
         -- machine counters/timers
-        mcycle.reg <= mcycle.regnext;
-        mcycleh.reg <= mcycleh.regnext;
-        minstret.reg <= minstret.regnext;
-        minstreth.reg <= minstreth.regnext;
         for i in 3 to 31 loop
           mhpmcounter(i).reg <= mhpmcounter(i).regnext;
           mhpmcounterh(i).reg <= mhpmcounterh(i).regnext;
@@ -293,12 +300,68 @@ begin
           mhpmevent(i).reg <= mhpmevent(i).regnext;
         end loop;
       end if;
+      -- these count during stalls, too
+      mcycle.reg <= mcycle.regnext;
+      mcycleh.reg <= mcycleh.regnext;
+      minstret.reg <= minstret.regnext;
+      minstreth.reg <= minstreth.regnext;
       -- a flushed instruction takes its trap operation (mret, exceptions) with it
       if flush = '1' then
         trapop_reg.mret <= '0';
         trapop_reg.csrw <= '0';
         trapop_reg.exc_vec <= (others => '0');
       end if;
+    end if;
+  end process;
+
+  -- mcycle counts every clock cycle. minstret counts the instructions that leave MEM without a trap.
+  -- A CSR instruction in EX is one behind the instruction in MEM and has to see it counted; if that
+  -- one traps, the CSR instruction is flushed.
+  mcycle_next64 <= std_logic_vector(unsigned(mcycleh.reg & mcycle.reg) + 1);
+  minstret_now64 <= std_logic_vector(unsigned(minstreth.reg & minstret.reg) + unsigned'(0 => instret_mem));
+  minstret_now <= minstret_now64(31 downto 0);
+  minstreth_now <= minstret_now64(63 downto 32);
+
+  counters : process(all)
+    variable write : boolean;
+  begin
+    mcycle.regnext <= mcycle_next64(31 downto 0);
+    mcycleh.regnext <= mcycle_next64(63 downto 32);
+    if instret_retire = '1' then
+      minstret.regnext <= minstret_now;
+      minstreth.regnext <= minstreth_now;
+    else
+      minstret.regnext <= minstret.reg;
+      minstreth.regnext <= minstreth.reg;
+    end if;
+
+    counterdata <= (others => '0');
+    -- these registers do not wait for a stall to end, so the write has to
+    write := csrwrite = '1' and stall = '0';
+    if op /= CSR_NOP then
+      case csraddr is
+        when MCYCLE_ADR | CYCLE_ADR =>
+          counterdata <= read_csr(mcycle.reg, csrread);
+          if write then
+            mcycle.regnext <= write_csr(op, mcycle.reg, writedata, csrwrite);
+          end if;
+        when MCYCLEH_ADR | CYCLEH_ADR =>
+          counterdata <= read_csr(mcycleh.reg, csrread);
+          if write then
+            mcycleh.regnext <= write_csr(op, mcycleh.reg, writedata, csrwrite);
+          end if;
+        when MINSTRET_ADR | INSTRET_ADR =>
+          counterdata <= read_csr(minstret_now, csrread);
+          if write then
+            minstret.regnext <= write_csr(op, minstret_now, writedata, csrwrite);
+          end if;
+        when MINSTRETH_ADR | INSTRETH_ADR =>
+          counterdata <= read_csr(minstreth_now, csrread);
+          if write then
+            minstreth.regnext <= write_csr(op, minstreth_now, writedata, csrwrite);
+          end if;
+        when others => null;
+      end case;
     end if;
   end process;
 
@@ -335,10 +398,6 @@ begin
     end loop;
 
     -- machine counters/timers
-    mcycle.regnext <= mcycle.reg;
-    mcycleh.regnext <= mcycleh.reg;
-    minstret.regnext <= minstret.reg;
-    minstreth.regnext <= minstreth.reg;
     for i in 3 to 31 loop
       mhpmcounter(i).regnext <= mhpmcounter(i).reg;
       mhpmcounterh(i).regnext <= mhpmcounterh(i).reg;
@@ -405,10 +464,9 @@ begin
         when MENVCFGH_ADR => null;
         when MSECCFG_ADR => null;
         when MSECCFGH_ADR => null;
-        when MCYCLE_ADR => null;
-        when MINSTRET_ADR => null;
-        when MCYCLEH_ADR => null;
-        when MINSTRETH_ADR => null;
+        when MCYCLE_ADR | CYCLE_ADR | MCYCLEH_ADR | CYCLEH_ADR |
+          MINSTRET_ADR | INSTRET_ADR | MINSTRETH_ADR | INSTRETH_ADR =>
+          readdata <= counterdata;
         when MCOUNTINHIBIT_ADR => null;
           -- unallowed addresses (TODO: exception?)
         when UNALLOWED_ADR_1 | UNALLOWED_ADR_2 | UNALLOWED_ADR_3 | UNALLOWED_ADR_4 => null;

@@ -18,6 +18,8 @@ asm/mip_ro        100000      300   EXT_IRQ_AT=300
 asm/illegal_op    200000      300
 # illegal_csr: self-checking, accesses to absent CSRs and writes to read-only CSRs trap (miriv-bugs B22)
 asm/illegal_csr   200000      300
+# counters: self-checking, mcycle and minstret against counts worked out by hand (miriv-bugs B23)
+asm/counters      20000       300
 # FreeRTOS demo: the tasks interleave differently in sim and on the board (tick rate), so the board has its own
 # golden (*.hw.txt). An "application stack overflow hook" line in the output is a failure (miriv-bugs B6)
 freertos/demo/rv32izicsr-miriv-gcc/main  3000000  300000

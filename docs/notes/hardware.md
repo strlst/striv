@@ -23,6 +23,6 @@
   input: before, mean 0.565 ns (0.219 to 0.778); after, mean 0.548 ns (0.108 to 0.850). The difference is within the
   noise, and the worst path was in the multiplier in every build.
 - A single routed WNS therefore cannot show a change smaller than about 0.3 to 0.4 ns. Compare the post-synthesis WNS
-  (0.814 ns both before and after D9) or several builds.
+  (0.814 ns both before and after D9; 0.588 ns since D12) or several builds.
 - A build that misses timing stops with an error in `build.tcl`. If margin becomes a problem, try another place
   directive first; an extra multiplier wait state would be a core change with its own plan.

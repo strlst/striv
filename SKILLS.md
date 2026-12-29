@@ -57,7 +57,8 @@ Builds `sim/irq_sweep/sweep.S` once per instruction class (1 ALU, 2 load, 3 stor
 5 mul/div, 6 jal/jalr, 7 branch, 8 ecall) and runs it with one external-interrupt pulse at each
 cycle of the class's body. The handler only counts, so with a correct core every run prints
 the reference signature. It catches what riscv-tests and the regressions do not: an interrupted
-instruction that runs twice or is lost (B14), wrong-path trap operations and CSR writes (B17, B18).
+instruction that runs twice or is lost (B14), wrong-path trap operations and CSR writes (B17, B18). The
+signature includes `minstret` minus six per interrupt: change the 6 in `sweep.S` when the handler's interrupt path changes.
 
 **When to run it.** It is too slow for every change; run it when a change can affect how a trap,
 an interrupt, a flush or a stall moves through the pipeline:
@@ -160,7 +161,7 @@ make -C fpga/basys3 load PROG=c/helloworld
 fpga/basys3/hw_regress.sh [prog...]
 ```
 Loads and checks every program that has a board golden, all on the one loader bitstream.
-About 1.5 minutes for the twelve programs. `BAKED=1` uses one bitstream per program instead
+About 1.5 minutes for the thirteen programs. `BAKED=1` uses one bitstream per program instead
 (about 5 minutes of Vivado each; several builds run fine in parallel: 16 cores, 30 GB).
 
 ## S8 Open in the Vivado GUI

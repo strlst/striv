@@ -27,6 +27,9 @@ entity osext_exec is
     osext_memop_out : out osext_mem_op_type;
     -- from writeback
     wbtrapop      : in  wb_trap_op_type;
+    -- from mem (minstret)
+    instret_mem    : in  std_logic;
+    instret_retire : in  std_logic;
     -- interrupt lines (mip.MEIP, mip.MTIP)
     ext_irq       : in  std_logic;
     tim_irq       : in  std_logic
@@ -101,6 +104,9 @@ begin
       trapop_in    => osext_memop_in.trapop,
       wbtrapop     => wbtrapop,
 
+      instret_mem    => instret_mem,
+      instret_retire => instret_retire,
+
       readdata     => csrR,
       trapop_out   => osext_memop_out.trapop
       );
@@ -133,6 +139,8 @@ begin
   end process;
 
   osext_memop_out.prediction <= osext_memop_reg.prediction;
+  -- while exec is busy, mem takes bubbles
+  osext_memop_out.instret <= osext_memop_reg.instret and not busy;
   -- memop_out.trapop set by csr_inst
 
 end architecture;

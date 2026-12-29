@@ -30,7 +30,7 @@ reset:
   la a0, data
   li s2, 0; li s3, 0; li s4, 0; li s5, 1; li s6, 3; li s7, 0; li s8, 0; li s9, 0
   li t3, 0; li t4, 0; li t5, 0; csrw mscratch, x0
-  nop; nop; nop; nop; nop; nop; nop; nop
+  csrw minstret, x0; nop; nop; nop; nop; nop; nop; nop
   csrsi mstatus, 8                    // MIE on
 body:
 #if CLASS == 1   // ALU
@@ -61,6 +61,7 @@ body:
 #endif
   csrci mstatus, 8                    // MIE off
   nop; nop; nop; nop
+  csrr s0, minstret; li t0, 6; mul t0, t0, s11; sub s0, s0, t0   // the handler's interrupt path is 6 instructions
   // signature hash over s2..s9, mscratch, memory words 0..20; printed with s10 (ecalls), then s11 (irqs)
   li a2, 0
   mv a1, s2; jal mix; mv a1, s3; jal mix; mv a1, s4; jal mix; mv a1, s5; jal mix
@@ -70,6 +71,7 @@ body:
 3:lw a1, 0(a0); jal mix; addi a0, a0, 4; addi s2, s2, 1; li t0, 21; bne s2, t0, 3b
   mv a1, a2; jal put
   mv a1, s10; jal put
+  mv a1, s0; jal put
   li t2, '#'; UART_PUT(t2)
   mv a1, s11; jal put
   li t2, '\n'; UART_PUT(t2)

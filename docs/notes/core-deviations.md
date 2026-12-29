@@ -514,10 +514,10 @@ block its own trap.
 | mvendorid, marchid, mimpid, mhartid, mconfigptr | F11-F15 | read-only |
 | mstatus, misa, mie, mtvec, mstatush | 300, 301, 304, 305, 310 | |
 | mscratch, mepc, mcause, mtval, mip | 340-344 | |
-| mcycle, minstret, high halves | B00, B02, B80, B82 | read 0 until B23 |
+| mcycle, minstret, high halves | B00, B02, B80, B82 | count since D12 |
 | mhpmcounter3-31, high halves, mhpmevent3-31 | B03-B1F, B83-B9F, 323-33F | read 0 |
 | mcountinhibit | 320 | reads 0: nothing inhibited |
-| cycle, instret, high halves | C00, C02, C80, C82 | read-only, read 0 until B23; `rv32mi-zicntr` reads them |
+| cycle, instret, high halves | C00, C02, C80, C82 | read-only copies of the counters (D12); `rv32mi-zicntr` reads them |
 | tselect, tdata1, tdata2 | 7A0-7A2 | read 0 (type 0: no trigger); `rv32mi-breakpoint` writes `tselect` without catching a trap |
 
 **Visible changes.** Everything else traps, also CSRs that `csr.vhd` names without implementing them: medeleg, mideleg,
@@ -538,3 +538,52 @@ medeleg or PMP registers has to set `mtvec` first. `unimp` (`csrrw x0, cycle, x0
 - Loader bitstream: WNS +0.788 ns (post-synthesis 0.814 ns, as before), WHS +0.035 ns, 0 latches, 0 critical warnings,
   8 BRAM; 2564 LUT, 1252 FF. Critical path inside the multiplier; the new check has more than 4.9 ns of slack.
 - Board: `hw_regress.sh` 12/12, no older golden changed; riscv-tests 63 + 2 allowed.
+
+## D12 (2026-12-28): mcycle and minstret count (implements B23)
+
+**Why.** miriv accepts the addresses of `mcycle`, `minstret` and their high halves but does nothing with them: they read 0
+and ignore writes. The privileged spec (Hardware Performance Monitor) wants two 64-bit counters: clock cycles and retired
+instructions.
+
+**Rules from the spec.** An instruction that raises a synchronous exception, ECALL and EBREAK included, does not
+retire. A CSR write takes effect after the writing instruction has completed, so an instruction that writes `minstret` or
+`minstreth` does not count itself, and the next instruction reads the value written (`rv32mi-instret_overflow`).
+
+**Change.** Six files, no change to the stall, flush or trap logic:
+- `osext_op_pkg.vhd`: a bit `instret` in `osext_mem_op_type`: this instruction counts when it retires. Until now a bubble
+  could not be told from a real `nop`.
+- `osext_decode.vhd`: sets the bit for every instruction that enters the stage; reset and flush clear it, and so does a
+  write to `minstret` or `minstreth`.
+- `osext_exec.vhd`: clears it on the way to MEM while mul/div is busy. MEM takes bubbles then (D7), but
+  `osext_mem` is not flushed for them, so it would count the busy instruction once per cycle.
+- `osext_mem.vhd`: two outputs, `instret_mem` (the instruction in MEM counts) and `instret_retire` (it leaves MEM in this
+  cycle without a trap).
+- `csr.vhd`: a process `counters`. `mcycle` advances every clock cycle, outside the stall gate of the other CSRs. A write to
+  a counter therefore waits for the stall to end, or `csrrs` would set its bits early and read them back.
+- `pipeline.vhd`: the two wires.
+
+A CSR instruction reads in EX, one behind the instruction in MEM, so the value read is `minstret` plus `instret_mem`. If the
+instruction in MEM traps, the reader is flushed.
+
+**Scope.** `mcountinhibit` still reads 0 (nothing is inhibited), `mhpmcounter3-31` and `mhpmevent3-31` still read 0, `time`
+(C01) still traps. The spec leaves the reset value open: after reset `minstret` counts one `nop` that fetch inserts.
+
+**Verification.** `status.md`, entry of the same date.
+- New regression entry `asm/counters`: 25 sequences with instruction counts worked out by hand (stalls, load-use, mul/div,
+  jumps, branches, exceptions), then writes, carries, the read-only copies and `mcycle` during stalls. Fails on the
+  old core. Eight deliberate mistakes in scratch copies of the new core (reader misses the instruction in MEM; a trapping,
+  stalled, busy, flushed or writing instruction counts wrongly; write during a stall; `mcycle` stops in a stall) all
+  fail, each at the step meant for it.
+- `osext_decode` unit bench: the new bit in all 98308 cases, and after a flush.
+- Interrupt sweep: the signature now contains `minstret` minus the handler's six instructions per interrupt, so every
+  run also checks that an interrupted instruction counts exactly once. Every cycle, 0 wrong, same counts as D8.
+  12 of the 2995 runs (classes 2, 3, 5) died without output, all within 20 minutes while other simulations ran; repeated
+  five times each, all 60 gave the right result (most likely the random GHDL crash of the D11 entry in `status.md`).
+- GHDL: unit benches 15 + 4 XFAIL; riscv-tests 63 + 2 allowed; program regression 14/14, the 13 older programs with
+  unchanged cycle counts; FreeRTOS and `asm/counters` also with `JTAG=1`.
+- Board: `hw_regress.sh` 13/13, no older golden changed; riscv-tests 63 + 2 allowed.
+- Loader bitstream: WNS +0.219 ns, WHS +0.027 ns, 0 latches, 0 critical warnings, 8 BRAM; 2845 LUT, 1383 FF.
+
+**Timing margin.** The post-synthesis WNS fell from 0.814 ns to 0.588 ns, which is not placement noise. The worst path is
+still inside the multiplier, with the same 17 logic levels and unchanged source; synthesis maps it slightly differently.
+The new paths have 1.9 ns (into the counters) and 6.3 ns (out of them).

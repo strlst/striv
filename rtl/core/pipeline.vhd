@@ -81,6 +81,8 @@ architecture impl of pipeline is
   signal ex_ctrl_exec_busy : std_logic;
   signal mem_ex_wbtrapop : wb_trap_op_type;
   signal ex_mem_osext_memop_out : osext_mem_op_type;
+  signal mem_ex_instret_mem : std_logic;
+  signal mem_ex_instret_retire : std_logic;
   signal mem_fe_mispredicted : std_logic;
   signal mem_fe_mispredicted_valid : std_logic;
 
@@ -226,6 +228,8 @@ begin
       osext_memop_out => ex_mem_osext_memop_out,
       -- from mem
       wbtrapop        => mem_ex_wbtrapop,
+      instret_mem     => mem_ex_instret_mem,
+      instret_retire  => mem_ex_instret_retire,
       -- interrupt lines (mip.MEIP, mip.MTIP)
       ext_irq         => ext_irq,
       tim_irq         => tim_irq
@@ -284,7 +288,9 @@ begin
       osext_mem_op       => ex_mem_osext_memop_out,
       mispredicted       => mem_fe_mispredicted,
       mispredicted_valid => mem_fe_mispredicted_valid,
-      wbtrapop_out       => mem_ex_wbtrapop
+      wbtrapop_out       => mem_ex_wbtrapop,
+      instret_mem        => mem_ex_instret_mem,
+      instret_retire     => mem_ex_instret_retire
       );
 
   writeback_inst : entity work.wb

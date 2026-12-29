@@ -1,5 +1,18 @@
 # Status log (newest first)
 
+## 2026-12-28: B23, mcycle and minstret count (core deviation D12)
+- Owner-approved plan; a valid bit from decode to MEM and two 64-bit counters in `csr.vhd`. New program `asm/counters`
+  (fails on the old core); the interrupt sweep now also checks the number of retired instructions.
+- GHDL: unit benches 15 + 4 XFAIL; riscv-tests 63 + 2 allowed; program regression 14/14, older cycle counts unchanged;
+  FreeRTOS and `asm/counters` also with `JTAG=1`.
+- Interrupt sweep: every cycle, 0 wrong, same counts as D8. 12 of the 2995 runs died without output and were
+  reported as `hang`, most likely the random GHDL crash described in the entry below. Each was repeated five times, all 60 passed. The
+  crashes fell into 20 minutes in which other simulations ran as well; none in the 15 minutes after. Cause still open.
+- Loader bitstream: WNS +0.219 ns, WHS +0.027 ns, 0 latches, 2845 LUT, 1383 FF. Post-synthesis WNS 0.588 ns (before:
+  0.814 ns), worst path still in the multiplier. The margin is getting thin; a register stage in the multiplier would be the cure.
+- Board: `hw_regress.sh` 13/13, no older golden changed; riscv-tests 63 + 2 allowed.
+- No bug from `miriv-bugs.md` is open now. Next: Goal 5, the game demo.
+
 ## 2026-12-28: B22 fixed, absent CSRs and writes to read-only CSRs trap (core deviation D11)
 - Owner-approved plan; `osext_decode.vhd`, with the CSR address constants moved from `csr.vhd` to
   `osext_core_pkg.vhd`. New unit bench `osext_decode` (exhaustive) and new program `asm/illegal_csr`; both fail on the old core.

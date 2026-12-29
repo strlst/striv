@@ -26,6 +26,8 @@ end entity;
 architecture rtl of osext_decode is
 
   signal prediction_reg : std_logic;
+  signal valid_reg : std_logic;  -- 0: bubble
+  signal instret : std_logic;
   signal int_vec_reg : int_vec_type;
   signal exc_illegal_instr : std_logic;
   signal exc_ecall : std_logic;
@@ -83,13 +85,16 @@ begin
   begin
     if res_n = '0' then
       prediction_reg <= '0';
+      valid_reg <= '0';
       int_vec_reg <= (others => '0');
     elsif rising_edge(clk) then
       if stall = '0' then
         prediction_reg <= prediction;
+        valid_reg <= '1';
         int_vec_reg <= int_vec;
       end if;
       if flush = '1' then
+        valid_reg <= '0';
         int_vec_reg <= (others => '0');
       end if;
     end if;
@@ -110,6 +115,7 @@ begin
     csrread <= '0';
     csrwrite <= '0';
     -- mem
+    instret <= valid_reg;
     trapop <= TRAP_NOP;
     trapop.mret <= sys_mret;
     trapop.csrw <= csrwrite when csrop /= CSR_NOP else '0';
@@ -216,6 +222,11 @@ begin
           csrop <= CSR_NOP;
           exc_illegal_instr <= '1';
         end if;
+
+        -- an instruction that writes minstret does not count itself: the next one reads the value written
+        if csrwrite = '1' and (csraddr = MINSTRET_ADR or csraddr = MINSTRETH_ADR) then
+          instret <= '0';
+        end if;
       when others => null;
     end case;
   end process;
@@ -229,6 +240,7 @@ begin
   osext_exec_op.csraddr <= csraddr;
   -- mem_op
   osext_mem_op.prediction <= prediction_reg;
+  osext_mem_op.instret <= instret;
   osext_mem_op.trapop <= trapop;
 
 end architecture;

@@ -21,7 +21,7 @@ open-source GHDL.
 | Traps | M-mode exceptions and interrupts, CLINT-style timer (`mtime` / `mtimecmp`), one external interrupt |
 | Memory | 16 KiB instruction + 16 KiB data in block RAM, separate ports |
 | Peripherals | UART (115200 8N1), timer, JTAG program loader |
-| Clock | 75 MHz on the Basys 3 (about 2500 LUTs, 8 block RAMs) |
+| Clock | 75 MHz on the Basys 3 (about 2800 LUTs, 8 block RAMs) |
 | Software | bare-metal C and assembly, FreeRTOS 10.4.6 demo |
 
 ## Where it stands
@@ -33,7 +33,7 @@ change is documented with its reason, diff and verification in `docs/notes/core-
 Everything Altera-specific around the core (memories, FIFO, PLL, JTAG access) was rewritten
 portably or for Xilinx.
 
-- **Runs on the board.** Twelve test programs, including a preemptive FreeRTOS demo, pass on
+- **Runs on the board.** Thirteen test programs, including a preemptive FreeRTOS demo, pass on
   real hardware. The same programs run in simulation as a regression against golden outputs.
 - **Programs load over JTAG.** One fixed bitstream; a new program is written into the
   memories over the board's own USB cable in about 0.1 s, without re-synthesis.
@@ -41,10 +41,10 @@ portably or for Xilinx.
   [riscv-tests](https://github.com/riscv-software-src/riscv-tests) (rv32ui, rv32um, rv32mi) pass
   in simulation and on the board; the other two fail in ways the specification allows (listed in
   `docs/notes/riscv-tests.md`).
-- **Bugs from the original are being fixed, one at a time.** Most of those found so far are
+- **Bugs from the original are fixed, one at a time.** All of those found so far are
   fixed, in the core and in the software. `docs/notes/miriv-bugs.md` lists every bug with
-  its evidence and whether it is fixed or still open.
-- **Next:** the remaining open bugs, then CI, then a look at whether Linux is feasible on this
+  its evidence and its fix.
+- **Next:** an interactive FreeRTOS game demo, then CI, then a look at whether Linux is feasible on this
   board.
 
 ## Quick start

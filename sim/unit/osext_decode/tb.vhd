@@ -1,9 +1,11 @@
--- striv: exhaustive bench for the CSR address check in osext_decode (miriv-bugs B22).
+-- striv: exhaustive bench for the CSR address check in osext_decode (miriv-bugs B22) and for the
+-- bit that says whether an instruction counts in minstret (B23).
 --
 -- Every CSR address with every CSR instruction, rs1 (or the immediate) zero and nonzero, rd zero
 -- and nonzero: an access to a CSR that does not exist and a write to a read-only CSR must raise an
 -- illegal-instruction exception and must not reach the CSR unit. Every other access must pass
 -- unchanged. ECALL, EBREAK, MRET and WFI carry no CSR address and must not be affected.
+-- Every instruction counts, except one that writes minstret or minstreth, and a flushed one.
 -- The list of existing CSRs is kept here on purpose, independent of the one in the RTL.
 library ieee;
 use ieee.std_logic_1164.all;
@@ -18,6 +20,8 @@ entity tb is
 end entity;
 
 architecture bench of tb is
+  signal clk : std_logic := '0';
+  signal flush : std_logic := '0';
   signal instr : data_type := (others => '0');
   signal os_out : osext_decode_out_type;
   signal exec_op : osext_exec_op_type;
@@ -63,10 +67,10 @@ begin
 
   dut : entity work.osext_decode
     port map (
-      clk           => '0',
+      clk           => clk,
       res_n         => '1',
       stall         => '0',
-      flush         => '0',
+      flush         => flush,
       os_out        => os_out,
       prediction    => '0',
       int_vec       => (others => '0'),
@@ -79,20 +83,27 @@ begin
     variable exists, writes, illegal : boolean;
     variable want_op : csr_op_type;
     variable want_exc : exc_vec_type;
+    variable want_instret : std_logic := '1';
 
     procedure check(what : string; op : csr_op_type; csrw : std_logic; exc : exc_vec_type) is
     begin
       cases := cases + 1;
-      if exec_op.csrop /= op or mem_op.trapop.csrw /= csrw or mem_op.trapop.exc_vec /= exc then
+      if exec_op.csrop /= op or mem_op.trapop.csrw /= csrw or mem_op.trapop.exc_vec /= exc
+        or mem_op.instret /= want_instret then
         errors := errors + 1;
         if errors <= 10 then
           report "FAILED: " & what & " instr=" & to_hstring(instr) & " csrop=" & csr_op_type'image(exec_op.csrop)
             & " csrw=" & to_string(mem_op.trapop.csrw) & " exc_vec=" & to_hstring(mem_op.trapop.exc_vec)
+            & " instret=" & to_string(mem_op.instret)
             severity error;
         end if;
       end if;
     end procedure;
   begin
+    -- one instruction enters the stage
+    wait for 1 ns;
+    clk <= '1';
+    wait for 1 ns;
     for adr in 0 to 4095 loop
       exists := false;
       for i in EXISTING'range loop
@@ -110,6 +121,11 @@ begin
             -- csrrw and csrrwi always write, the others only with a nonzero rs1 field
             writes := CSR_INSTR(f).op = CSR_CSRRW or CSR_INSTR(f).op = CSR_CSRRWI or rs1 = 1;
             illegal := not exists or (writes and adr >= 16#C00#);
+            if writes and (adr = 16#B02# or adr = 16#B82#) then
+              want_instret := '0';
+            else
+              want_instret := '1';
+            end if;
             want_exc := (others => '0');
             if illegal then
               traps := traps + 1;
@@ -126,6 +142,7 @@ begin
     end loop;
     assert existing_count = 114 report "FAILED: expected 114 existing CSRs" severity error;
 
+    want_instret := '1';
     instr <= X"00000073";
     wait for 1 ns;
     want_exc := (EXC_CODE_M_ENV_CALL => '1', others => '0');
@@ -142,6 +159,15 @@ begin
     instr <= X"10500073";
     wait for 1 ns;
     check("wfi", CSR_NOP, '0', want_exc);
+
+    -- a flush leaves a bubble, which does not count
+    clk <= '0';
+    flush <= '1';
+    wait for 1 ns;
+    clk <= '1';
+    wait for 1 ns;
+    want_instret := '0';
+    check("flushed", CSR_NOP, '0', want_exc);
 
     report "osext_decode: " & integer'image(cases) & " cases, " & integer'image(traps) & " CSR accesses trap, "
       & integer'image(errors) & " errors";

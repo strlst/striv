@@ -21,7 +21,11 @@ entity osext_mem is
     osext_mem_op       : in  osext_mem_op_type;
     mispredicted       : out std_logic;
     mispredicted_valid : out std_logic;
-    wbtrapop_out       : out wb_trap_op_type
+    wbtrapop_out       : out wb_trap_op_type;
+
+    -- to csr: the instruction in MEM counts in minstret; it retires in this cycle
+    instret_mem    : out std_logic;
+    instret_retire : out std_logic
   );
 end entity;
 
@@ -94,6 +98,10 @@ begin
     os_out.pc_new_reg(1) and os_out.zero_reg when os_out.branch_reg = BR_CND else
     os_out.pc_new_reg(1) and not os_out.zero_reg when os_out.branch_reg = BR_CNDI else
     '0';
+
+  -- an instruction that traps does not retire
+  instret_mem <= osext_memop_reg.instret;
+  instret_retire <= osext_memop_reg.instret and not (stall or raise_trap);
 
   -- a trap cancels the instruction in MEM: no write-back, no memory access, no stall
   os_in.cancel <= raise_trap;

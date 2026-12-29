@@ -65,7 +65,8 @@ all built tests pass. `fence_i` stays skipped until Zifencei is implemented.
   `sim/build/output.txt`.
 - `rv32mi-breakpoint` passes only because striv has no debug triggers, which
   the test detects and skips. It writes `tselect` without catching a trap, so `tselect`, `tdata1` and `tdata2` must exist
-  (they read 0, D11). `rv32mi-zicntr` and `instret_overflow` pass.
+  (they read 0, D11). `rv32mi-zicntr` and `instret_overflow` passed even while `mcycle` and `minstret`
+  always read 0; they count since D12, and `asm/counters` checks the values.
 - The assembler accepts `.option rvc` inside `ma_fetch.S` although the build is
   `rv32im_zicsr`; that is intended by the test.
 - GCC flags are the project's (`-march=rv32im_zicsr -mabi=ilp32`), plus
