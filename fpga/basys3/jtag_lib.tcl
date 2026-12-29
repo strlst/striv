@@ -142,7 +142,23 @@ proc striv_open_jtag {} {
     run_state_hw_jtag IDLE
 }
 
+# Hold the CPU in reset and give the OLED display time to power down in order
+# (rtl/soc/oled.vhd: up to one frame of 8 ms, then 400 ms). Does nothing when
+# no striv loader answers. Returns 1 if one did.
+set DISPLAY_OFF_MS 600
+proc striv_quiesce {} {
+    striv_open_jtag
+    set found [loader_present]
+    if {$found} { write_ctrl 00000000 }
+    park
+    close_hw_target
+    if {$found} { after $::DISPLAY_OFF_MS }
+    return $found
+}
+
 proc program_bit {bit} {
+    # the running design may drive the display: never cut it off
+    striv_quiesce
     striv_select_target
     open_hw_target
     set dev [lindex [get_hw_devices xc7a35t*] 0]
@@ -228,6 +244,12 @@ proc striv_load {argv} {
         $dfile_words [expr {$zero ? " (+ cleared to $::MEM_WORDS)" : ""}] [llength $iwords] \
         [expr {($t_end - $t_load) / 1000.0}] \
         [expr {$hold ? ", CPU held in reset" : ", CPU started"}]]
+}
+
+# striv_off: before the board is switched off
+proc striv_off {argv} {
+    if {![striv_quiesce]} { error "the FPGA does not answer as a striv loader" }
+    striv_say "CPU held in reset, display powered down"
 }
 
 # striv_peek <hex word address> [count]: read memory while the design runs.

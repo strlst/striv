@@ -7,7 +7,7 @@
 # Session dir:
 #   cmd.fifo     named pipe, one request per line: a Tcl list
 #                  <reply file> <command> <args...>
-#                commands: load <args as load.tcl>, peek <adr> [n], ping, quit
+#                commands: load <args as load.tcl>, peek <adr> [n], off, ping, quit
 #   server.pid   pid of this process, present while it serves
 # Reply file: the "STRIV:" lines of the command, then "STRIV-RC: <0|1>".
 # It is written under a temporary name and renamed, so it is complete when it appears.
@@ -77,7 +77,7 @@ while {$running} {
     set t0 [clock milliseconds]
     set striv_out {}
     switch -- $cmd {
-        load - peek { set rc [run_cmd $cmd {*}$cargs] }
+        load - peek - off { set rc [run_cmd $cmd {*}$cargs] }
         ping        { set rc 0; lappend striv_out "STRIV: session alive (pid [pid])" }
         quit        { set rc 0; lappend striv_out "STRIV: session ended"; set running 0 }
         default     { set rc 1; lappend striv_out "STRIV: ERROR unknown command '$cmd'" }

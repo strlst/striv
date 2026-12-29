@@ -4,6 +4,7 @@
 #
 #   striv-session load <dmem.mif> <imem.mif> [options]   options as load.tcl; starts the session if needed
 #   striv-session peek <hex word address> [count]
+#   striv-session off                                    hold the CPU, power the display down
 #   striv-session start | stop | status
 #
 # Environment: VIVADO (default vivado), SERVER_IDLE (seconds without a request
@@ -78,6 +79,9 @@ case "$cmd" in
     peek)
         start || exit 1
         request peek "$@" ;;
+    off)
+        start || exit 1
+        request off ;;
     start)
         start || exit 1
         request ping ;;
@@ -94,5 +98,5 @@ case "$cmd" in
     status)
         if alive; then request ping; else echo "STRIV: no session running"; fi ;;
     *)
-        sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+        sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

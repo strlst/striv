@@ -31,6 +31,9 @@ entity tb_cpu is
     -- true: synthesizable UART (as on hardware) + bit-level RX decoder writing output.txt;
     -- false: miriv's sim UART (file writer, never busy). Cycle counts differ between the two.
     REAL_UART   : boolean := false;
+    -- display: PmodOLEDrgb model with a short "millisecond" and a fast SPI clock (its timing is checked in sim/unit/oled)
+    OLED_MS_CYCLES : positive := 20;
+    OLED_IMAGES    : string := "";     -- write every frame to <this><n>.ppm
     LOAD_VIA_JTAG : boolean := false;
     JTAG_ZERO     : boolean := false   -- also clear all of DMEM first (it starts cleared in sim)
   );
@@ -47,6 +50,7 @@ architecture bench of tb_cpu is
 
   signal tim_irq, ext_irq : std_logic := '0';
   signal ext_line : std_logic := '0';
+  signal oled_cs_n, oled_sdin, oled_sclk, oled_dc, oled_res_n, oled_vccen, oled_pmoden : std_logic;
   signal inputs : std_logic_vector(5 downto 0) := (others => '0');
 
   signal mem_i_in,  mem_d_in  : mem_in_type;
@@ -93,6 +97,8 @@ begin
       BAUD        => BAUD,
       CLK_FREQ    => CLK_FREQ,
       TICK_CYCLES => TICK_CYCLES,
+      OLED_MS_CYCLES       => OLED_MS_CYCLES,
+      OLED_SPI_HALF_PERIOD => 1,
       UART_SIM    => not REAL_UART,
       JTAG_LOADER => LOAD_VIA_JTAG
       )
@@ -116,6 +122,13 @@ begin
       ext_line => ext_line,
       ext_irq  => ext_irq,
       inputs   => inputs,
+      oled_cs_n   => oled_cs_n,
+      oled_sdin   => oled_sdin,
+      oled_sclk   => oled_sclk,
+      oled_dc     => oled_dc,
+      oled_res_n  => oled_res_n,
+      oled_vccen  => oled_vccen,
+      oled_pmoden => oled_pmoden,
       rx      => '1',
       tx      => tx,
 
@@ -124,6 +137,25 @@ begin
 
       mem_d_out => mem_d_out,
       mem_d_in  => mem_d_in
+      );
+
+  oled_model : entity work.ssd1331
+    generic map (
+      MS_TIME      => OLED_MS_CYCLES * CLK_PERIOD,
+      CHECK_TIMING => false,
+      IMAGE_PREFIX => OLED_IMAGES
+      )
+    port map (
+      cs_n   => oled_cs_n,
+      sdin   => oled_sdin,
+      sclk   => oled_sclk,
+      dc     => oled_dc,
+      res_n  => oled_res_n,
+      vccen  => oled_vccen,
+      pmoden => oled_pmoden,
+      ram    => open,
+      frames => open,
+      lit    => open
       );
 
   generate_clk : process

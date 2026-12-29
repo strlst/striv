@@ -2,6 +2,18 @@
 
 Verification and numbers of a core change are in `core-deviations.md`; for D1 to D4 they are here.
 
+## 2026-12-29: Goal 5 step 2, display hardware
+- New `oled.vhd` and `oled_spi.vhd`: framebuffer of 2 BRAM tiles, SPI at 6.25 MHz, and a step table for the power-on,
+  initialization and power-off sequence that a program cannot disturb. No change in `rtl/core`.
+- The unit bench found one gap: a reset inside a frame, followed at once by "display on", skipped the power-off and showed the
+  old picture. The request for power-off is now kept until it is served.
+- `sim/tb/ssd1331.vhd` models the module and stops a simulation on a violation; `OLED_IMAGES` of `tb_cpu` writes every
+  frame as a `.ppm` file. New program `c/oledtest`.
+- Host scripts: `oled-off`, and the CPU is held for 0.6 s before a new bitstream is programmed.
+- Verified in GHDL: unit benches, program regression (also through the JTAG loader), riscv-tests. The interrupt sweep was not
+  repeated. On the board: `hw_regress.sh`, riscv-tests, and the module (rev B) with `c/oledtest` by the owner, after
+  measuring the supply and enable pins of JB without it.
+
 ## 2026-12-29: Goal 5 step 1, buttons as interrupts, reset by SW15
 - `irqctl.vhd` has an enable register, the levels of the five buttons and SW0, and an event bit for every press and release.
   The register at 0xFFFF4000 works as before, but only that address clears it now (it was the whole 16 KB region). New

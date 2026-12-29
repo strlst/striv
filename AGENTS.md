@@ -71,9 +71,9 @@ Rules from the owner:
 ## Layout
 ```
 rtl/core/        the processor core, from miriv (log code changes in docs/notes/core-deviations.md)
-rtl/soc/         devices: ram (BRAM, textio init), uart, counter (mtime), irqctl (external interrupt, buttons), debounce, toggle_reset, delay, sync, fifo, jtag_mem (loader)
+rtl/soc/         devices: ram (BRAM, textio init), uart, counter (mtime), irqctl (external interrupt, buttons), oled + oled_spi (PmodOLEDrgb), debounce, toggle_reset, delay, sync, fifo, jtag_mem (loader)
 rtl/{core,soc,sim}.f   source lists in analysis order, used by GHDL and by Vivado
-sim/             GHDL: Makefile, tb/tb_cpu.vhd, tb/jtag_bfm_pkg.vhd, regress.sh, regress.list, golden/ (*.hw.txt = board), unit/,
+sim/             GHDL: Makefile, tb/tb_cpu.vhd, tb/jtag_bfm_pkg.vhd, tb/ssd1331.vhd (display model), regress.sh, regress.list, golden/ (*.hw.txt = board), unit/,
                  riscv_tests.sh, riscv_tests.list (expected failures), irq_sweep.sh + irq_sweep/ (interrupt sweep)
 fpga/basys3/     top_basys3.vhd, basys3.xdc, build.tcl, program.tcl, project.tcl, Makefile,
                  jtag_lib.tcl + server.tcl + striv-session (loader session), load.tcl, peek.tcl (one-shot)
@@ -86,7 +86,8 @@ README.md        public introduction: origin, quick start, layout, guide to the 
 
 ## Key facts (things that are easy to get wrong)
 - Memory map, CPU side (word addresses, 14 bits): data bits [13:12] `00`=DMEM, `01`=interrupt controller
-  with the buttons and switches (byte 0xFFFF4000; registers in the header of `irqctl.vhd`), `10`=mtime/mtimecmp, `11`=UART (status at byte -8, data at byte -4). IMEM is a separate port; `.text` links at 0x40000000.
+  with the buttons and switches (byte 0xFFFF4000, `irqctl.vhd`) and display with framebuffer (0xFFFF4020, 0xFFFF6000,
+  `oled.vhd`; registers in the file headers), `10`=mtime/mtimecmp, `11`=UART (status at byte -8, data at byte -4). IMEM is a separate port; `.text` links at 0x40000000.
   Each memory has 4096 words (16 KiB).
 - The `.mif` files are **not** Altera MIF. They hold one 32-bit hex word per line, in memory byte
   order (no byte swap; `hex2mif.pl`). The core swaps bytes internally, which is why the
@@ -94,6 +95,8 @@ README.md        public introduction: origin, quick start, layout, guide to the 
 - `rtl/core/core.vhd` instantiates `cache(bypass)`: the data cache is **not** used in the reference build.
 - The UART is `/dev/ttyUSB1` (FT2232 interface 1); ttyUSB0 is the JTAG side.
 - Reset is SW15: every move, up or down, resets; the position has no meaning. btnC is an ordinary input.
+- The OLED must be powered down before the board is switched off: `make -C fpga/basys3 oled-off`. Never raise the contrast and
+  current values in `oled.vhd`.
 - Sim timer: `TICK_CYCLES=3`, the exact number of cycles per `mtime` tick since the B2 fix (miriv's 2 also gave
   3 cycles). Hardware uses CLK_FREQ/1e6 = 75, so `mtime` counts microseconds.
 - JTAG loader: host address 0x0000 = DMEM, 0x1000 = IMEM, 0x3FFF = control (bit 0 = run). The address

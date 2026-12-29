@@ -20,6 +20,15 @@ set_property -dict { PACKAGE_PIN R2  IOSTANDARD LVCMOS33 } [get_ports sw15]
 set_property -dict { PACKAGE_PIN B18 IOSTANDARD LVCMOS33 } [get_ports RsRx]
 set_property -dict { PACKAGE_PIN A18 IOSTANDARD LVCMOS33 } [get_ports RsTx]
 
+## Pmod JB: PmodOLEDrgb (Pmod pins 1, 2, 4, 7, 8, 9, 10; pin 3 is not connected on the module)
+set_property -dict { PACKAGE_PIN A14 IOSTANDARD LVCMOS33 } [get_ports oled_cs_n]
+set_property -dict { PACKAGE_PIN A16 IOSTANDARD LVCMOS33 } [get_ports oled_sdin]
+set_property -dict { PACKAGE_PIN B16 IOSTANDARD LVCMOS33 } [get_ports oled_sclk]
+set_property -dict { PACKAGE_PIN A15 IOSTANDARD LVCMOS33 } [get_ports oled_dc]
+set_property -dict { PACKAGE_PIN A17 IOSTANDARD LVCMOS33 } [get_ports oled_res_n]
+set_property -dict { PACKAGE_PIN C15 IOSTANDARD LVCMOS33 } [get_ports oled_vccen]
+set_property -dict { PACKAGE_PIN C16 IOSTANDARD LVCMOS33 } [get_ports oled_pmoden]
+
 ## LEDs
 set_property -dict { PACKAGE_PIN U16 IOSTANDARD LVCMOS33 } [get_ports {led[0]}]
 set_property -dict { PACKAGE_PIN E19 IOSTANDARD LVCMOS33 } [get_ports {led[1]}]
@@ -28,7 +37,8 @@ set_property -dict { PACKAGE_PIN V19 IOSTANDARD LVCMOS33 } [get_ports {led[3]}]
 
 ## Asynchronous inputs: buttons, switches and UART RX pass through synchronizers.
 set_false_path -from [get_ports {btnU btnL btnR btnD btnC sw0 sw15 RsRx}]
-set_false_path -to   [get_ports {RsTx led[*]}]
+# the display's setup and hold times are 80 ns, six clock periods (rtl/soc/oled_spi.vhd)
+set_false_path -to   [get_ports {RsTx led[*] oled_*}]
 
 ## JTAG loader: TCK comes from the FPGA's TAP (BSCANE2). The cable runs at
 ## 15 MHz at most. The loader logic and the second RAM ports are in this clock

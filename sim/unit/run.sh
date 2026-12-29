@@ -22,13 +22,13 @@ mapfile -t CORE < <(grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' "$ROOT/rtl/c
 # test -> "stop-time" (from the miriv Makefiles; run -all -> empty)
 declare -A STOP=(
     [alu]=5us [cache_mem]=5us [csr]=5us [memu]= [muldiv]=100us
-    [regfile]= [regfile_passthrough]= [trap]=5us [wb]=5us [pipeline]=5us [jtag_mem]= [counter]= [osext_decode]= [irqctl]= [inputs]=
+    [regfile]= [regfile_passthrough]= [trap]=5us [wb]=5us [pipeline]=5us [jtag_mem]= [counter]= [osext_decode]= [irqctl]= [inputs]= [oled]=
 )
 # tests whose reference data is known to be stale (see docs/notes/unit-tests.md)
 declare -A XFAIL=( [pipeline:jump]=1 [pipeline:mem_fwd]=1 [regfile]=1 [wb]=1 )
 
 TESTS=("$@")
-[ ${#TESTS[@]} -eq 0 ] && TESTS=(alu csr memu muldiv regfile regfile_passthrough trap wb cache_mem pipeline jtag_mem counter osext_decode irqctl inputs)
+[ ${#TESTS[@]} -eq 0 ] && TESTS=(alu csr memu muldiv regfile regfile_passthrough trap wb cache_mem pipeline jtag_mem counter osext_decode irqctl inputs oled)
 
 pass=0; fail=0; xfail=0; failed=()
 
@@ -36,7 +36,11 @@ run_one() { # name workdir cwd [ghdl -r args...]
     local name="$1" wd="$2" cwd="$3"; shift 3
     local log="$wd/$name.log"
     ( cd "$cwd" && "$GHDL" -r "${FLAGS[@]}" --workdir="$wd" tb "$@" ) >"$log" 2>&1
-    local rc=$?
+    judge "$name" "$log" $?
+}
+
+judge() { # name log rc
+    local name="$1" log="$2" rc="$3"
     if [ $rc -ne 0 ] || grep -qE '\((report|assertion) (error|failure)\)' "$log"; then
         if [ -n "${XFAIL[$name]:-}" ]; then
             xfail=$((xfail+1)); echo "XFAIL $name ($(grep -c 'FAILED' "$log") mismatches, known stale reference)"
@@ -53,7 +57,7 @@ for t in "${TESTS[@]}"; do
     wd="$BUILD/$t"; mkdir -p "$wd"
     tbs=("$HERE/tb_util_pkg.vhd")
     # cache_mem needs the SoC devices (miriv: library bootloader); the others are striv benches for them
-    [[ " cache_mem jtag_mem counter irqctl inputs " == *" $t "* ]] && tbs+=("${SIM[@]}" "${SOC[@]}")
+    [[ " cache_mem jtag_mem counter irqctl inputs oled " == *" $t "* ]] && tbs+=("${SIM[@]}" "${SOC[@]}")
     [ -f "$HERE/$t/ram.vhd" ] && tbs+=("$HERE/$t/ram.vhd")
     tbs+=("$HERE/$t"/tb*.vhd)
     if ! "$GHDL" -i "${FLAGS[@]}" --workdir="$wd" "${CORE[@]}" "${tbs[@]}" >"$wd/analyze.log" 2>&1 \
@@ -70,6 +74,13 @@ for t in "${TESTS[@]}"; do
             run_one "pipeline:$n" "$wd" "$HERE/$t" "${stop[@]}" \
                 -gTEST_FILE="testdata/data/$n.txt" -gMEM_FILE="testdata/bin/$n.mif"
         done
+    elif [ "$t" = oled ]; then
+        # independent parts of one bench; run_one counts in this shell, so only the simulations run in parallel
+        for p in 0 1 2 3; do
+            ( cd "$HERE/$t" && "$GHDL" -r "${FLAGS[@]}" --workdir="$wd" tb -gPART=$p >"$wd/$t:$p.log" 2>&1; echo $? >"$wd/$t:$p.rc" ) &
+        done
+        wait
+        for p in 0 1 2 3; do judge "$t:$p" "$wd/$t:$p.log" "$(cat "$wd/$t:$p.rc")"; done
     else
         run_one "$t" "$wd" "$HERE/$t" "${stop[@]}"
     fi

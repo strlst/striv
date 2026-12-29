@@ -120,6 +120,7 @@ into `build/<PROG>/uart.txt` and compares it with `sim/golden/<PROG>.hw.txt` if 
 otherwise `sim/golden/<PROG>.txt` (substring match). Takes the program's run time plus the capture's idle wait.
 ```
 make -C fpga/basys3 load PROG=c/helloworld [LOADFLAGS="--verify"]   # load and start, no capture (about 0.1 s)
+make -C fpga/basys3 oled-off                                        # before switching the board off with the OLED module plugged in
 make -C fpga/basys3 peek ADR=0 N=8                                  # read memory while running (hex word address)
 make -C fpga/basys3 run-baked PROG=c/helloworld                    # old flow: one bitstream per program
 make -C fpga/basys3 session-status | session-stop | session-start
@@ -177,6 +178,7 @@ What the programs print:
 | `c/inttest` | an exception, then a timer interrupt, with 3 s pauses |
 | `c/vecinttest` | after "program is finished", a timer interrupt about every 10 s; btnU raises the external interrupt |
 | `c/buttons` | a line for every press and release of the five buttons and SW0 (raised as interrupts) |
+| `c/oledtest` | a test pattern on the OLED module; the buttons move a dot, the display goes off after a minute without input |
 | `c/time`, `c/mtime` | a message about every 2 s, forever |
 | `freertos/demo/rv32izicsr-miriv-gcc/main` | `primesieve:` and `matmul:` lines, mixed mid-line by preemption, ending with both `task completed` |
 
@@ -192,6 +194,7 @@ If something goes wrong:
 - A load hangs or fails: read `fpga/basys3/build/session/server.log`, run
   `make -C fpga/basys3 session-stop` and load again. `LOADFLAGS=--force-program` programs the
   loader bitstream again.
+- `unknown command` from the session, or edited `.tcl` files have no effect: it still runs the old scripts; `session-stop`.
 - ttyUSB1 is missing or renumbered: replug the board, or use the by-id name above; `make run` takes it as `UART=<path>`.
 - `make run` waits forever: the capture script could not open the port and exited. Stop it and check `/dev/ttyUSB1`.
 

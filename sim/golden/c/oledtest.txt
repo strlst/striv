@@ -1,0 +1,3 @@
+oledtest: display on
+top left red, top right green, bottom left blue, bottom right white, arrow points up
+move the dot: btnR up, btnL down, btnU left, btnD right, btnC back to the middle

@@ -57,25 +57,21 @@ the module's own resistors keep the display off while the FPGA is not configured
   `FD 12, AE, A0 32, A1 00, A2 00, A4, A8 3F, AD 8E, B0 0B, B1 31, B3 F0, 8A 64 8B 78 8C 64, BB 3A, BE 3E, 87 06, 81 91,
   82 50, 83 7D, 2E`, then the window `15 00 5F, 75 00 3F`. Keep contrast and current at these values: no source states a
   safe maximum. After the last pixel the write position returns to the start, so further frames need no address command.
+- Orientation and colour order are right on the owner's module (test pattern `c/oledtest`).
 - The panel refreshes at about 107 Hz. There is no tearing signal.
 - Burn-in: static bright pictures can leave an after-image. Dark background, and the display goes off after 3 minutes
   without input on the title, pause and game-over screens.
 
 ## Registers (data address slot `01`)
-Buttons and switches: header of `rtl/soc/irqctl.vhd` (0xFFFF4000 to 0xFFFF400C). Planned for the display:
-
-| Address | Register |
-|---|---|
-| 0xFFFF4020 | display control: bit 0 on, bit 1 send a frame |
-| 0xFFFF4024 | display status: on, busy |
-| 0xFFFF6000 | framebuffer, write-only, one byte per pixel at offset y * 64 + x |
+Buttons and switches: header of `rtl/soc/irqctl.vhd` (from 0xFFFF4000). Display and framebuffer: header of
+`rtl/soc/oled.vhd` (0xFFFF4020, 0xFFFF4024, from 0xFFFF6000).
 
 ## Design rules
 - Hardware runs the power and initialization sequences, so a program error cannot break their order. Only the loss of the
   clock resets the sequencer. A reset or a program load clears the "on" bit, and the display powers down in order. Each
   reset therefore blanks it for about 0.7 s (est.).
-- Hardware cannot protect the display when the board is switched off. `make -C fpga/basys3 oled-off` (planned) is to be
-  used before that.
+- The load scripts hold the CPU and wait 0.6 s before they program a bitstream over a running striv. Hardware cannot protect
+  the display when the board is switched off or programmed with another tool: run `make -C fpga/basys3 oled-off` first.
 - The program changes the framebuffer only while no frame is being sent.
 - The interrupt handler clears its events and puts them in a queue. The game task (20 ms frame) alone owns the game state; a
   low-priority log task prints to the slow UART, so the output never delays the game.
@@ -90,16 +86,13 @@ Buttons and switches: header of `rtl/soc/irqctl.vhd` (0xFFFF4000 to 0xFFFF400C).
    the display on.
 3. Both pin rows are fully seated, not shifted by one column.
 
-## To be settled on the real module
-Orientation of the picture; order of the colours, and which contrast register belongs to which colour.
-
 ## Steps (one commit each, after the owner's OK)
 All steps go to the branch `game`; the owner reviews the branch before it is merged into `master`.
 
 | Step | Content | State |
 |---|---|---|
 | 1 | debounced buttons, input events, reset by SW15 | done, `status.md` 2026-12-29 |
-| 2 | display hardware, simulation model of the SSD1331, load script, test pattern | open |
+| 2 | display hardware, simulation model of the SSD1331, load script, test pattern | done, `status.md` 2026-12-29 |
 | 3 | game logic and drawing, with a host test | open |
 | 4 | FreeRTOS program, self-playing build, regressions | open |
 

@@ -20,6 +20,7 @@
 --   btnC    U18  input 4
 --   sw0     V17  input 5
 --   sw15    R2   reset: every change of the switch resets, its position has no meaning
+--   oled_*  Pmod JB, Digilent PmodOLEDrgb (docs/notes/game-demo.md)
 --   RsRx    B18  UART RX (from the FT2232)
 --   RsTx    A18  UART TX (to the FT2232), 115200 8N1
 --   led(0)       MMCM locked
@@ -55,6 +56,13 @@ entity top_basys3 is
     sw15   : in  std_logic;
     RsRx   : in  std_logic;
     RsTx   : out std_logic;
+    oled_cs_n   : out std_logic;
+    oled_sdin   : out std_logic;
+    oled_sclk   : out std_logic;
+    oled_dc     : out std_logic;
+    oled_res_n  : out std_logic;
+    oled_vccen  : out std_logic;
+    oled_pmoden : out std_logic;
     led    : out std_logic_vector(3 downto 0)
   );
 end entity;
@@ -209,6 +217,7 @@ begin
     port map (
       clk     => clk,
       res_n   => res_n,
+      por_n   => por_n,
       sys_res_n => sys_res_n,
 
       jtag_tck     => j_tck,
@@ -226,6 +235,15 @@ begin
       ext_line => inputs(0),
       ext_irq  => ext_irq,
       inputs   => inputs,
+
+      oled_cs_n   => oled_cs_n,
+      oled_sdin   => oled_sdin,
+      oled_sclk   => oled_sclk,
+      oled_dc     => oled_dc,
+      oled_res_n  => oled_res_n,
+      oled_vccen  => oled_vccen,
+      oled_pmoden => oled_pmoden,
+
       rx      => RsRx,
       tx      => tx,
 

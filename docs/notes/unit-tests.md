@@ -23,4 +23,5 @@ The four XFAIL benches still need new references, generated from the current RTL
 | counter | the timer `rtl/soc/counter.vhd` in every cycle, for ticks of 1, 2, 3 and 75 cycles (tick length, B2; `irq` exactly while `mtime >= mtimecmp`, B20). Fails on the counter before the B2 fix |
 | irqctl | the interrupt controller `rtl/soc/irqctl.vhd`: each register rule, then 20000 random cycles against a model |
 | inputs | `debounce.vhd` and `toggle_reset.vhd`: bounces are ignored, one reset pulse per move of the switch, none at the start |
+| oled | the display controller `rtl/soc/oled.vhd` against `sim/tb/ssd1331.vhd`, a model of the module that checks SPI timing, commands and the power sequence. Four parts in parallel (generic `PART`), with program resets at many points |
 | osext_decode | every CSR address with every CSR instruction (98304 cases) plus ECALL, EBREAK, MRET, WFI, against its own list of existing CSRs (D11); also the bit that says whether an instruction counts in `minstret` (D12) |

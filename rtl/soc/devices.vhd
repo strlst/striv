@@ -10,7 +10,8 @@
 -- sys_res_n) and all devices are in reset, the memories keep their contents.
 -- With JTAG_LOADER = false, sys_res_n is res_n and nothing else changes.
 -- Data address map (word address bits 13:12):
---   00 -> DMEM, 01 -> external interrupt controller, 10 -> counter/mtime, 11 -> UART
+--   00 -> DMEM, 01 -> interrupt controller (words 0 to 7) and OLED display (the rest),
+--   10 -> counter/mtime, 11 -> UART
 library ieee;
 use ieee.std_logic_1164.all;
 
@@ -29,11 +30,14 @@ entity devices is
     TICK_CYCLES   : natural := 0;     -- cycles per mtime tick; 0: CLK_FREQ/1e6 (1 us)
     UART_SIM      : boolean := false; -- true: UART TX bytes go to output.txt
     JTAG_LOADER   : boolean := false;
+    OLED_MS_CYCLES       : natural := 0;   -- cycles per millisecond of the display's power sequence; 0: CLK_FREQ/1000
+    OLED_SPI_HALF_PERIOD : positive := 6;  -- see oled_spi
     RUN_AT_POWERUP : std_logic := '1'  -- control bit 0 after configuration (JTAG_LOADER only)
   );
   port (
     clk     : in std_logic;
     res_n   : in std_logic;
+    por_n   : in std_logic := '1';  -- power-on reset, only for the display's power sequence
     sys_res_n : out std_logic;  -- reset for the core: res_n and "run"
 
     tim_irq : out std_logic;
@@ -43,6 +47,15 @@ entity devices is
 
     rx      : in  std_logic := '1';
     tx      : out std_logic;
+
+    -- PmodOLEDrgb (see oled)
+    oled_cs_n   : out std_logic;
+    oled_sdin   : out std_logic;
+    oled_sclk   : out std_logic;
+    oled_dc     : out std_logic;
+    oled_res_n  : out std_logic;
+    oled_vccen  : out std_logic;
+    oled_pmoden : out std_logic;
 
     -- instruction interface
     mem_i_out  : in  mem_out_type;
@@ -79,12 +92,22 @@ architecture impl of devices is
   signal counter_in  : mem_in_type;
   signal irqctl_out : mem_out_type;
   signal irqctl_in  : mem_in_type;
+  signal oled_out : mem_out_type;
+  signal oled_in  : mem_in_type;
 
   signal mem_i_in_del : mem_in_type;
   signal mem_i_out_del : mem_out_type;
 
-  type mux_type is (MUX_OCRAM, MUX_UART, MUX_COUNT, MUX_IRQCTL);
+  type mux_type is (MUX_OCRAM, MUX_UART, MUX_COUNT, MUX_IRQCTL, MUX_OLED);
   signal mux : mux_type;
+
+  pure function oled_ms_cycles_f return positive is
+  begin
+    if OLED_MS_CYCLES = 0 then
+      return CLK_FREQ / 1000;
+    end if;
+    return OLED_MS_CYCLES;
+  end function;
 
   -- reset of everything in here except the loader
   signal rst_n : std_logic;
@@ -300,6 +323,26 @@ begin
       irq        => ext_irq
       );
 
+  oled_inst : entity work.oled
+    generic map (
+      MS_CYCLES       => oled_ms_cycles_f,
+      SPI_HALF_PERIOD => OLED_SPI_HALF_PERIOD
+      )
+    port map (
+      clk        => clk,
+      por_n      => por_n,
+      res_n      => rst_n,
+      oled_out   => oled_out,
+      oled_in    => oled_in,
+      cs_n       => oled_cs_n,
+      sdin       => oled_sdin,
+      sclk       => oled_sclk,
+      dc         => oled_dc,
+      disp_res_n => oled_res_n,
+      vccen      => oled_vccen,
+      pmoden     => oled_pmoden
+      );
+
   iomux : process (all)
   begin  -- process mux
 
@@ -307,7 +350,12 @@ begin
 
     case mem_d_out.address(ADDR_WIDTH-1 downto ADDR_WIDTH-2) is
       when "00" => mux <= MUX_OCRAM;
-      when "01" => mux <= MUX_IRQCTL;
+      when "01" =>
+        if mem_d_out.address(ADDR_WIDTH-3 downto 3) = (ADDR_WIDTH-3 downto 3 => '0') then
+          mux <= MUX_IRQCTL;
+        else
+          mux <= MUX_OLED;
+        end if;
       when "10" => mux <= MUX_COUNT;
       when "11" => mux <= MUX_UART;
       when others => null;
@@ -318,6 +366,7 @@ begin
       when MUX_UART  => mem_d_in <= uart_in;
       when MUX_COUNT => mem_d_in <= counter_in;
       when MUX_IRQCTL => mem_d_in <= irqctl_in;
+      when MUX_OLED  => mem_d_in <= oled_in;
       when others    => mem_d_in <= MEM_IN_NOP;
     end case;
 
@@ -343,6 +392,12 @@ begin
     if mux /= MUX_IRQCTL then
       irqctl_out.rd <= '0';
       irqctl_out.wr <= '0';
+    end if;
+
+    oled_out <= mem_d_out;
+    if mux /= MUX_OLED then
+      oled_out.rd <= '0';
+      oled_out.wr <= '0';
     end if;
 
   end process;

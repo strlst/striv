@@ -6,6 +6,7 @@
 #                                   (programs the loader bitstream first when needed)
 #   make run PROG=c/helloworld      load + capture the UART, compare with sim/golden/<PROG>[.hw].txt
 #   make peek ADR=0 N=8             read memory words while the program runs (hex word address)
+#   make oled-off                   hold the CPU and power the OLED display down; before switching the board off
 #   make uart                       just watch the UART
 #   LOADFLAGS: --verify (read back), --no-zero (don't clear the rest of DMEM), --hold
 #
@@ -78,6 +79,9 @@ load: $(LOADER_BIT) $(IMEM) $(DMEM)
 peek:
 	@$(call JTAG,peek) $(ADR) $(N) | grep -E '^STRIV:|^ERROR'
 
+oled-off:
+	@$(CURDIR)/striv-session off
+
 session-start session-stop session-status:
 	@$(CURDIR)/striv-session $(subst session-,,$@)
 
@@ -128,4 +132,4 @@ clean:
 	-@[ ! -d build/session ] || $(CURDIR)/striv-session stop
 	rm -rf build project .Xil *.jou *.log
 
-.PHONY: all loader-bit load run peek session-start session-stop session-status bit-baked program-baked run-baked uart project clean
+.PHONY: all loader-bit load run peek oled-off session-start session-stop session-status bit-baked program-baked run-baked uart project clean
