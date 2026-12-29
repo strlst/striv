@@ -1,5 +1,6 @@
-# miriv unit benches under GHDL
+# Unit benches under GHDL
 
+## Benches from miriv
 Ported from `miriv/test/*` to `sim/unit/<test>/` (tb + testdata, so CI does
 not need `miriv/`). Run with `sim/unit/run.sh [test...]`.
 
@@ -12,13 +13,12 @@ not need `miriv/`). Run with `sim/unit/run.sh [test...]`.
 | pipeline: jump, mem_fwd | XFAIL | The stores are the same (same addresses, same data, same order, no wrong-path stores) but arrive 3 cycles **earlier**. The reference traces predate the osext branch predictor (`osext/bp.vhd`), which removes the taken-branch penalty |
 | regfile | XFAIL (2 vectors) | The bench expects writes to be suppressed during `stall`. The RTL writes regardless (the stall-gated version is left commented out in `regfile.vhd`), so this is a deliberate RTL change |
 | wb | XFAIL (3 vectors) | The bench expects `WBS_OPC` to produce old_pc+4 in wb. The RTL no longer handles `WBS_OPC` in wb (the link value comes through `aluresult`; `WBS_OPC` is never used) |
-| osext_decode | PASS | striv bench (D11): every CSR address with every CSR instruction (98304 cases) plus ECALL, EBREAK, MRET, WFI. Keeps its own list of existing CSRs. Since D12 also the bit that says whether an instruction counts in `minstret` |
 
-Next step (not part of goal 1): regenerate the stale references from the
-current RTL after review, or replace these benches with riscv-tests (goal 4).
+The four XFAIL benches still need new references, generated from the current RTL after review.
 
-`jtag_mem` is a striv bench (not from miriv): the JTAG loader inside `devices`, driven by
-`sim/tb/jtag_bfm_pkg.vhd`. PASS.
-
-`counter` is a striv bench too: the timer `rtl/soc/counter.vhd`, checked in every cycle for ticks of 1, 2, 3 and 75
-cycles (tick length, B2; `irq` exactly while `mtime >= mtimecmp`, B20). PASS; it fails on the counter before the B2 fix.
+## Benches written for striv (all PASS)
+| Test | Covers |
+|------|--------|
+| jtag_mem | the JTAG loader inside `devices`, driven by `sim/tb/jtag_bfm_pkg.vhd` |
+| counter | the timer `rtl/soc/counter.vhd` in every cycle, for ticks of 1, 2, 3 and 75 cycles (tick length, B2; `irq` exactly while `mtime >= mtimecmp`, B20). Fails on the counter before the B2 fix |
+| osext_decode | every CSR address with every CSR instruction (98304 cases) plus ECALL, EBREAK, MRET, WFI, against its own list of existing CSRs (D11); also the bit that says whether an instruction counts in `minstret` (D12) |

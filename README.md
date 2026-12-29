@@ -29,12 +29,12 @@ open-source GHDL.
 The port followed one rule: reproduce miriv exactly first, improve afterwards. The first part
 is done, and the core in `rtl/core` has since moved on from the original: a series of reviewed
 changes fixes bugs in trap handling, interrupt delivery, CSRs and instruction decoding. Each
-change is documented with its reason, diff and verification in `docs/notes/core-deviations.md`.
+change is documented with its reason, scope and verification in `docs/notes/core-deviations.md`.
 Everything Altera-specific around the core (memories, FIFO, PLL, JTAG access) was rewritten
 portably or for Xilinx.
 
-- **Runs on the board.** Thirteen test programs, including a preemptive FreeRTOS demo, pass on
-  real hardware. The same programs run in simulation as a regression against golden outputs.
+- **Runs on the board.** The test programs, including a preemptive FreeRTOS demo, pass on
+  real hardware. Nearly all of them also run in simulation, as a regression against golden outputs.
 - **Programs load over JTAG.** One fixed bitstream; a new program is written into the
   memories over the board's own USB cable in about 0.1 s, without re-synthesis.
 - **Passes the upstream ISA tests.** 63 of the 65 applicable
@@ -78,7 +78,8 @@ The first load starts a Vivado session in the background that later loads reuse;
 `minicom -D /dev/ttyUSB1 -b 115200` open in a second terminal and use `load` in place
 of `run`.
 
-`SKILLS.md` has the full procedures and how to check each result.
+`SKILLS.md` has the full procedures and how to check each result; S7c covers interactive use,
+what each program prints, and troubleshooting.
 
 ## Repository layout
 
@@ -110,8 +111,8 @@ and these files are what keeps that work consistent from one session to the next
 | `docs/notes/toolchain.md` | The RISC-V GCC used and how to install it |
 | `docs/notes/code-style.md` | The VHDL code style and the script that applies it |
 | `docs/notes/riscv-tests.md` | The upstream riscv-tests on striv: environment, results, expected failures |
-| `docs/notes/unit-tests.md` | State of the unit benches taken over from miriv |
-| `docs/notes/core-deviations.md` | Every code change to the core since miriv, with diff and verification |
+| `docs/notes/unit-tests.md` | State of the unit benches, those taken over from miriv and striv's own |
+| `docs/notes/core-deviations.md` | Every code change to the core since miriv, with reason and verification |
 | `docs/notes/miriv-bugs.md` | Bugs found in the original design and software, with evidence and state (fixed or open) |
 | `docs/notes/ext-irq-pmod.md` | Future target: external interrupt lines on Pmod JA, driven by an MCU board |
 | `docs/notes/game-demo.md` | Next goal: interactive FreeRTOS game demo with the board's switches, buttons, LEDs and display |

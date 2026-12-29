@@ -16,6 +16,10 @@
   (Vivado hw_server, volatile). There is no flash programming yet.
 - pyserial is not installed. `scripts/uart_capture.py` uses termios only.
 
+## Current loader bitstream (update after every RTL change)
+D12, 2026-12-28, 75 MHz: WNS +0.219 ns (post-synthesis 0.588 ns), WHS +0.027 ns, 0 latches; 2845 LUT, 1383 FF, 8 BRAM
+tiles. The worst path is in the multiplier. The margin is thin.
+
 ## Reading the timing slack (WNS)
 - The worst path is inside the single-cycle multiplier (`muldiv2`), so the routed WNS mostly reflects how well that
   block happened to be placed. Any netlist change, however unrelated, moves it.
@@ -25,4 +29,4 @@
 - A single routed WNS therefore cannot show a change smaller than about 0.3 to 0.4 ns. Compare the post-synthesis WNS
   (0.814 ns both before and after D9; 0.588 ns since D12) or several builds.
 - A build that misses timing stops with an error in `build.tcl`. If margin becomes a problem, try another place
-  directive first; an extra multiplier wait state would be a core change with its own plan.
+  directive first; a register stage (extra wait state) in the multiplier would be a core change with its own plan.

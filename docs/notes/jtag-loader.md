@@ -55,7 +55,7 @@ then disarm (address scan without the key) and select BYPASS.
   `ram` keeps its single-port description and `sys_res_n` is `res_n`.
 
 ## Numbers (Basys 3, Vivado 2023.2)
-- Loader bitstream: timing met at 75 MHz, WNS +0.376 ns (was +0.633 ns without the loader), 8 BRAM
+- Adding the loader (2026-11-15) took WNS from +0.633 to +0.376 ns; current figures are in `hardware.md`. 8 BRAM
   tiles (true dual port), no new latches, no critical warnings. TCK constrained at 15 MHz.
 - Loading through the session (goal 3): **about 0.1 s wall-clock per `make load`** (scans 0.03 s,
   0.06 s with `--verify`; up to 0.25 s for the largest images with verify). The first load starts
@@ -63,7 +63,7 @@ then disarm (address scan without the key) and select BYPASS.
 - Without the session (`SESSION=0`): about 10 to 13 s per load. Measured split: `open_hw_manager`
   4.9 s, `connect_hw_server` 1.6 s, Vivado start/exit the rest; opening or closing the JTAG target
   5 ms; the scans as above. A Vivado build per program took about 5 minutes.
-- `fpga/basys3/hw_regress.sh`: 10/10 on one bitstream, 1 min 35 s for all ten with the session
+- `fpga/basys3/hw_regress.sh`: on 2026-11-15 10/10 on one bitstream, 1 min 35 s for all ten with the session
   (4 minutes without); what is left is mostly the capture's idle wait.
 
 ## Loader session (goal 3)

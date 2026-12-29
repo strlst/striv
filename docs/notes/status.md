@@ -1,31 +1,24 @@
 # Status log (newest first)
 
+Verification and numbers of a core change are in `core-deviations.md`; for D1 to D4 they are here.
+
 ## 2026-12-28: B23, mcycle and minstret count (core deviation D12)
-- Owner-approved plan; a valid bit from decode to MEM and two 64-bit counters in `csr.vhd`. New program `asm/counters`
-  (fails on the old core); the interrupt sweep now also checks the number of retired instructions.
-- GHDL: unit benches 15 + 4 XFAIL; riscv-tests 63 + 2 allowed; program regression 14/14, older cycle counts unchanged;
-  FreeRTOS and `asm/counters` also with `JTAG=1`.
-- Interrupt sweep: every cycle, 0 wrong, same counts as D8. 12 of the 2995 runs died without output and were
-  reported as `hang`, most likely the random GHDL crash described in the entry below. Each was repeated five times, all 60 passed. The
-  crashes fell into 20 minutes in which other simulations ran as well; none in the 15 minutes after. Cause still open.
-- Loader bitstream: WNS +0.219 ns, WHS +0.027 ns, 0 latches, 2845 LUT, 1383 FF. Post-synthesis WNS 0.588 ns (before:
-  0.814 ns), worst path still in the multiplier. The margin is getting thin; a register stage in the multiplier would be the cure.
-- Board: `hw_regress.sh` 13/13, no older golden changed; riscv-tests 63 + 2 allowed.
+- Owner-approved plan; new program `asm/counters`, and the interrupt sweep now also checks the number of retired
+  instructions. All simulation and board checks pass: `core-deviations.md` D12.
+- 12 of the 2995 sweep runs died without output, most likely the random GHDL crash described in the entry below; all passed
+  when repeated. Cause still open.
+- The timing margin is getting thin (`hardware.md`).
 - No bug from `miriv-bugs.md` is open now. Next: Goal 5, the game demo.
 
 ## 2026-12-28: B22 fixed, absent CSRs and writes to read-only CSRs trap (core deviation D11)
-- Owner-approved plan; `osext_decode.vhd`, with the CSR address constants moved from `csr.vhd` to
-  `osext_core_pkg.vhd`. New unit bench `osext_decode` (exhaustive) and new program `asm/illegal_csr`; both fail on the old core.
-- GHDL: unit benches 15 + 4 XFAIL; riscv-tests 63 + 2 allowed; program regression 13/13, older cycle counts unchanged;
-  interrupt sweep every cycle 0 wrong, 0 hang, same counts as D8.
+- Owner-approved plan; new unit bench `osext_decode` and new program `asm/illegal_csr`. All simulation and board checks pass:
+  `core-deviations.md` D11.
 - **GHDL crashes at random since the restart on 2026-12-28.** 17 of about 5100 sweep runs died with changing errors
   (SIGBUS, null access, failed checks in `grt-signals`), partly during elaboration. `irq_sweep.sh` hides the message and
   reports such a run as `hang`. Crashed pulses pass when repeated, and every pulse has a valid result from one of two
   passes. The core before D11 crashes as well (1 of 2781 short runs, D11 1 of 2782), so the change is not the cause.
   Hashing 171 GiB under load found no memory error. The full sweep on 2026-12-27 and the last one on
   2026-12-28 had no crash with the same GHDL and kernel. Cause open.
-- Loader bitstream: WNS +0.788 ns (post-synthesis 0.814 ns), WHS +0.035 ns, 0 latches, 2564 LUT, 1252 FF.
-- Board: `hw_regress.sh` 12/12, no older golden changed; riscv-tests 63 + 2 allowed.
 - Before that, opening `/dev/ttyUSB0` and `/dev/ttyUSB1` gave an I/O error for some hours although `lsusb` listed the board;
   cause not known. `make run` then waits forever, because the capture script exits before it creates its ready file
   (not fixed).
@@ -36,27 +29,13 @@
   entries call CI goal 5). Only planned, see `game-demo.md`.
 
 ## 2026-12-27: B21 fixed, interrupt priority external, software, timer (core deviation D10)
-- Owner-approved plan; two branches swapped in `trap.vhd`. No program can see the difference yet, because striv has no
-  software interrupt source.
-- The `trap` unit bench expected the wrong order: one vector corrected, five added (27 in total). An exhaustive
-  comparison of the old and new unit (524288 cases) differs only where external and software come together.
-- GHDL: unit benches 14 + 4 XFAIL; riscv-tests 63 + 2 allowed; program regression 12/12 and FreeRTOS with `JTAG=1`,
-  cycle counts unchanged; full interrupt sweep 0 wrong, 0 hang, same counts as D8.
-- Board: `hw_regress.sh` 11/11, no golden changed; riscv-tests 63 + 2 allowed.
-- Loader bitstream: WNS +0.549 ns (post-synthesis 0.814 ns, unchanged), WHS +0.037 ns, 0 latches, 0 critical warnings,
-  8 BRAM, 2538 LUT, 1252 FF.
-- Only B22 is open now.
+- Owner-approved plan; two branches swapped in `trap.vhd`, and one wrong vector corrected in the `trap` unit bench. All
+  simulation and board checks pass: `core-deviations.md` D10.
 
 ## 2026-12-27: B12 fixed, reserved OP encodings are illegal (core deviation D9)
-- Owner-approved plan; `decode.vhd` +4 lines. New self-checking test `asm/illegal_op` covers all 1024 funct7/funct3
-  combinations, in `regress.list` and `hw_regress.sh`. It fails on the old core at the first reserved encoding.
-- GHDL: unit benches 14 + 4 XFAIL; riscv-tests 63 + 2 allowed; program regression 12/12, the 11 older programs with
-  unchanged cycle counts; `asm/illegal_op` and FreeRTOS also with `JTAG=1`; interrupt sweep `STRIDE=5` 0 wrong, 0 hang,
-  same counts as before.
-- Board: `hw_regress.sh` 11/11, no golden changed; riscv-tests 63 + 2 allowed.
-- Loader bitstream: WNS +0.465 ns, WHS +0.059 ns, 0 latches, 0 critical warnings, 8 BRAM, 2534 LUT, 1252 FF. Critical
-  path still the multiplier.
-- Found while planning, checked with a scratch program: CSR accesses that should trap do not (logged as **B22**, open).
+- Owner-approved plan; new self-checking test `asm/illegal_op`. All simulation and board checks pass:
+  `core-deviations.md` D9.
+- Found while planning, checked with a scratch program: CSR accesses that should trap do not (logged as **B22**).
   The FENCE opcode does not check funct3 either (`fence.i` runs as a no-op); not logged as a bug, the owner will
   research the FENCE implementation later.
 
@@ -87,59 +66,24 @@
   the old stacks). Same family as the stale-program issue logged with D8.
 
 ## 2026-12-13: B15 fixed, privileged-spec interrupt model (core deviation D8; also B20)
-- D8 (owner-approved, built and verified in a scratch copy first): `mip.MEIP`/`mip.MTIP` are read-only levels
-  from the new external interrupt controller (`rtl/soc/irqctl.vhd`, byte 0xFFFF4000) and the timer;
-  `clint.vhd` removed; counter `val >= cmp` (B20); `mip` writes are ignored. Software and the sweep handler
-  clear their source. Spec basis (Volume II 20250508, 2.1, 3.1.9, 3.1.14, 3.2.1) quoted in the D8 entry.
-- Spec review before applying: two stale comments in `trap.vhd` fixed; logged **B21** (interrupt priority
-  software > external > timer, spec MEI > MSI > MTI; harmless while MSIP is read-only zero). `mie.MSIE`
-  stays writable (allowed).
-- New `asm/mip_ro` regression (read-only `mip`, all CSR write forms); `regress.list` takes optional
-  `tb_cpu` generics.
-- Board goldens re-recorded: `inttest.hw.txt` (timer interrupt through `mtimecmp`, no `mip` write) and FreeRTOS
-  `main.hw.txt` (real preemption, B6 stack overflow hook 18 times). The old FreeRTOS golden came from a stopped
-  timer: a tick lost to B15 is never raised again (board tick test: old core 0 ticks, D8 82).
-- Verification: unit 13 + 4 XFAIL; riscv-tests 63 + 2 (direct, `JTAG=1`, board); regressions 11/11 (direct,
-  `JTAG=1`), outputs unchanged, FreeRTOS +1 cycle; board 10/10; full sweep 0 wrong/0 hang, every pulse inside a
-  body taken; loader bitstream WNS +0.588 ns, 0 latches, 2534 LUT. The JTAG runs and the full sweep ran on the
-  scratch copy; the repo differs from it only by the two `trap.vhd` comments (same bitstream numbers).
+- Owner-approved, built and verified in a scratch copy first; new regression `asm/mip_ro`. All simulation and board
+  checks pass: `core-deviations.md` D8. `regress.list` takes optional `tb_cpu` generics now.
+- The spec review before applying it logged **B21** (interrupt priority).
+- Board goldens re-recorded: `inttest.hw.txt` and FreeRTOS `main.hw.txt`; the old FreeRTOS golden came from a stopped timer.
 - Found on the way: neither `fpga/basys3/Makefile` (`$(ROOT)/sw/%.mif:` has no prerequisites) nor
   `sim/regress.sh` rebuilds a program when its source changes. The first board run loaded a stale `inttest` from
   2026-11-12 and failed; after `make -C sw/c inttest` it passed. Not fixed here; rebuild by hand after
   changing software.
 
 ## 2026-12-13: B15 investigated; B19 fixed, MEM takes bubbles while mul/div is busy (core deviation D7)
-- B15 root cause (GHDL waveforms via `ghwdump`): the clint's one-cycle pulse is lost when decode is stalled
-  (`osext_decode.vhd:69-71`), when decode is flushed (`:73-74`) or when MEM is flushed while the pulse is in EX
-  (`osext_mem.vhd:65-66`). Details in `miriv-bugs.md` B15.
-- Prototypes (scratch, `STRIDE=5` sweep): "plug the holes" took interrupts twice (load 6, mul/div 10 runs);
-  "latch the pulse into mip" lost and duplicated nothing, but exposed **B19** (mul/div copies in MEM write back
-  garbage; a trap on the last copy leaves it in `rd`): 7 wrong in mul/div. Its regression moved FreeRTOS by one cycle.
-- Privileged spec checked (Volume II 20250508, 3.1.9, 3.1.14, 3.2.1): MEIP/MTIP read-only, set and cleared by the
-  controller/timer, trap condition evaluated in bounded time. Owner chose the **spec model** for B15 (D8, next), with
-  B19 fixed first as D7. Plan: two commits (D7 cycle-identical, D8 spec model incl. counter `>=` = B20, an external
-  interrupt controller at 0xFFFF4000, read-only mip test).
-- D7 (owner-approved diff, `ctrl.vhd` + `pipeline.vhd`): `flush_mem <= do_branch or do_mem_alu_busy_stall`, new
-  `flush_osext_mem <= do_branch` so the trap cooldown is not restarted by the bubbles.
-- D7 verification: unit benches 13 + 4 XFAIL; riscv-tests 63 + 2 allowed (direct, `JTAG=1`, board); regressions
-  10/10, identical cycle counts (direct, `JTAG=1`, board); full interrupt sweep passes, every count identical to D5
-  (B15 unchanged, as expected); prototype "mip latch" + D7: mul/div
-  260/260 taken, 0 wrong. Loader bitstream WNS +0.626 ns, 0 latches, 2580 LUT.
+- B15 root cause found in GHDL waveforms (`ghwdump`), two repairs of the pulse path tried in scratch, and the privileged spec
+  checked; the owner chose the **spec model** (D8, next). The prototypes exposed **B19**, which was fixed first as D7.
+- All simulation and board checks of D7 pass with unchanged cycle counts: `core-deviations.md` D7.
 
 ## 2026-12-13: B1 fixed, ALU result `case` without `others` (core deviation D6)
-- Investigation: the 32 latches are `R(31:0)` of `alu.vhd` (`when others => null` covers the 5 unused codes of
-  the 4-bit enum encoding). Gate = "op is valid", decoded from `execute_inst/op_reg.aluop`, on a BUFG; Q feeds MEM's
-  `aluresult_reg`/`zero_reg`. Functionally a wire (op always valid), but `check_timing` showed no_clock on the 32
-  gates and 32 unconstrained D pins: the EX -> MEM ALU path had never been timed.
-- Owner chose to delete `others` (a new `alu_op_type` value then fails to compile in GHDL and Vivado, checked in
-  scratch) over an `others` branch with a simulation assertion (compiles silently, Vivado drops the assert).
-- `build.tcl`: the latch allow-list is gone; any latch fails the build.
-- Loader bitstream: 0 latches, WNS +0.581 ns, WHS +0.065 ns, 0 critical warnings, 8 BRAM; 2567 LUT, 1267 FF,
-  3 BUFG; ALU path +2.744 ns (to `aluresult_reg`), +3.742 ns (to `zero_reg`); check_timing no_clock 0,
-  unconstrained 0. Critical path still the multiplier.
-- GHDL: unit benches 13 + 4 XFAIL; riscv-tests 63 + 2 allowed, also with `JTAG=1`; `sim/regress.sh` 10/10 with
-  identical cycle counts, `JTAG=1 sim/regress.sh` the same.
-- Board: `hw_riscv_tests.sh` 63 + 2 allowed, 0 unexpected; `hw_regress.sh` 10/10.
+- The 32 latches had kept the EX to MEM ALU path out of the timing analysis. The owner chose to delete `others`, so that a new
+  `alu_op_type` value fails to compile. `build.tcl` now fails on any latch.
+- All simulation and board checks pass with unchanged cycle counts: `core-deviations.md` D6.
 
 ## 2026-12-12: interrupt sweep added to the repo (`sim/irq_sweep.sh`, SKILLS.md S3c)
 - The harness used to verify D5 (`sim/build/b11-plan/sweep/`, scratch) becomes `sim/irq_sweep/sweep.S` plus
@@ -152,42 +96,13 @@
 
 ## 2026-12-11: B11, B14, B17, B18 fixed, every trap cancels the instruction in MEM (core deviation D5)
 - Owner approved the candidate planned below as one deviation (the four bugs share the cause) and renamed D4's
-  `kill_wb` to `cancel`; see `core-deviations.md` D5 (6 core files plus the `csr` unit bench).
-- GHDL on the committed tree: riscv-tests 63 passed, 2 expected failures, 0 unexpected; unit benches 13 passed,
-  4 XFAIL; `sim/regress.sh` 10/10, every cycle count unchanged (helloworld 729 ... FreeRTOS 104555). The candidate
-  (identical apart from the `kill_wb` -> `cancel` rename and one comment) also passed `JTAG=1 sim/riscv_tests.sh`
-  and `JTAG=1 sim/regress.sh` with the same results.
-- Interrupt sweep (harness `sim/build/b11-plan/sweep/`, scratch; now `sim/irq_sweep.sh`, entry above): one external-interrupt pulse at every cycle of
-  the body of each of 8 instruction classes (ALU, load, store+UART, CSR, mul/div, jal/jalr, branch, ecall), about
-  2600 runs: 0 wrong signatures, 0 hangs. The previous core (every 8th cycle): wrong signatures in ALU 9, load 7,
-  store+UART 11, CSR 11, mul/div 11, jal/jalr 14, branch 1; the ecall class hangs (B17). Pulses that are never
-  taken (most in mul/div, jal/jalr, ecall: stalls and flushes) are B15, unchanged.
-- Loader bitstream: WNS +0.801 ns, WHS +0.037 ns, 32 known latches, 0 critical warnings, 8 BRAM; 2572 LUT,
-  1299 FF; critical path still the multiplier.
-- Board (loader bitstream): `hw_riscv_tests.sh` 63 passed, 2 expected failures, 0 unexpected; `hw_regress.sh` 10/10.
+  `kill_wb` to `cancel` (6 core files plus the `csr` unit bench).
+- All simulation and board checks pass with unchanged cycle counts, and a new interrupt sweep (now `sim/irq_sweep.sh`,
+  entry above) gives 0 wrong, 0 hang: `core-deviations.md` D5. Interrupts can still be lost (B15).
 
 ## 2026-11-30 (night): planning B11 + B14 (nothing changed in the core yet; done in D5, entry above)
 - Owner's goal: every trap cancels the instruction in MEM (write-back and memory access), built on D4's `kill_wb`.
-- Findings while planning (details in `miriv-bugs.md`): **B17** a flushed instruction's trap op (mret, exceptions)
-  leaks into MEM; **B18** wrong-path CSR writes land. Side effects before WB that a cancel must cover: stores (MEM),
-  loads (UART RX FIFO pops on read; a load stalls one cycle in MEM, `busy = D.busy or M.rd`), CSR writes (end of EX).
-- Candidate (scratch, saved as `sim/build/b11-plan/candidate.diff`; gitignored, not in the repo):
-  1. B17: `csr.vhd` gets a `flush` input; on flush `trapop_reg.mret`, `.csrw`, `.exc_vec` are cleared
-     (`int_vec` kept, so interrupt timing is unchanged; that belongs to B15).
-  2. B18: `osext_exec.vhd` maps `csrwrite => osext_op_reg.csrwrite and not flush`.
-  3. B11/B14: `osext_mem` drives `kill_wb <= raise_trap` (every trap). `mem.vhd` gates WB write, `mem_out.rd/wr`
-     and `mem_busy` with it (a trap on a load is taken in its first MEM cycle, before the read is issued).
-  4. B14 for CSR instructions: new `trap_op_type.csrw` (set in `osext_decode` when a CSR is written); no trap is
-     taken while one is in MEM (`enable`, like `mret` in D2); an interrupt there becomes pending and is taken next.
-  5. Unit bench `csr`: connect `flush`, expect `csrw = 0`.
-- Result so far in GHDL: riscv-tests 63 + 2 allowed; unit benches 13 + 4 XFAIL; B17 and B18 experiments pass.
-- Evidence harness: `sim/build/b11-plan/sweep/` (`sweep.S`: 8 instruction classes ALU, load, store+UART, CSR,
-  mul/div, jal/jalr, branch, ecall; a handler that only counts; hashed signature; `sweep.sh`: one ext-irq pulse at
-  every cycle). Unattended run started 23:31 (`run_all.sh`, results in `results.txt`): candidate every 5th cycle,
-  the current core every 8th, plus the candidate's program regression. Partial result on the current core, class
-  ALU: pulses at cycles 1-79 give a wrong signature, 81-142 are never taken; to be analysed.
-- Open questions for the owner: rename `kill_wb` (it now also cancels the memory access); whether to fold B17/B18
-  into the same deviation (they are trap/flush passing) or commit them first, separately.
+- Found while planning: **B17** and **B18**. The candidate became D5.
 
 ## 2026-11-30: B5 fixed (software, `sw/c/util.c` `putnumberhex`)
 - The buffer held 7 hex digits plus the terminator; an 8-digit value wrote `s[-1]`. Now `char s[9]`, `cnt = 8`.
@@ -214,18 +129,9 @@
   on D4's `kill_wb`), then investigate B1, then B15; B12 stays open; CI (goal 5) after that. Recorded in `AGENTS.md`.
 
 ## 2026-11-30: planning B9 (nothing changed in the core yet)
-- Owner's suggestion: carry a cause-0 exception through the core in the osext types. Checked against the spec
-  and `rv32mi-ma_fetch`: the exception belongs to the jump/branch (mepc = the jump, its `rd` not written), not
-  to the fetched target, and only MEM knows both the final target and whether a branch is taken. Fetch can
-  see the target only for a predicted JAL.
-- Candidate (scratch only, 6 files, about 30 lines): `osext_mem` derives `exc_instr_misaligned` from
-  `pc_new_reg(1)` and the branch outcome and feeds `exc_vec(0)` into `trap.vhd` (new cause-0 branch, mepc = the
-  jump); new `osext_mem_in_type.kill_wb` lets `mem.vhd` cancel the jump's link write; `exec.vhd` clears bit 0
-  of the JALR target (B16, needed by `ma_fetch` test 4). Result in GHDL: all riscv-tests pass (63 + 2 allowed
-  failures).
-- Found: `mem.vhd` passes `wbop_reg` to WB even when the instruction in MEM traps, which is the mechanism behind
-  B11 (and probably B14). The candidate cancels the write for cause 0 only; widening it is a separate decision.
-- New: B16 (JALR does not clear target bit 0) in `miriv-bugs.md`.
+- Owner's suggestion: carry a cause-0 exception through the core in the osext types. The spec assigns the exception to the
+  jump, not to the fetched target, so it is raised in MEM. The candidate became D4.
+- Found while planning: B16, and the mechanism behind B11 (`mem.vhd` writes back even when the instruction in MEM traps).
 
 ## 2026-11-30: B8 fixed, reserved OP-IMM shift encodings are illegal (core deviation D3)
 - Candidate from 2026-11-16 re-checked on a scratch copy, reviewed and approved by the owner; 6 added lines
@@ -272,21 +178,8 @@
 ## 2026-11-16: planning B10 and B8 (nothing changed in the core yet)
 - Owner's order: B10 before B8, because with a B8 fix `rv32mi-shamt` traps correctly and then hangs in the
   handler's `ecall` (B10).
-- **B10 root cause:** `osext_mem.vhd` passes `enable => not (cooldown or trapped_reg)` to the trap unit, and
-  `trap.vhd` gates exceptions and interrupts alike with it. `trapped_reg` stays set from a trap until `mret`,
-  so no exception is taken inside a handler.
-- **B10 candidate (tried on scratch copies only):** second enable input on `trap.vhd`; exceptions use
-  `not cooldown`, interrupts keep `not (cooldown or trapped_reg)`. 5 changed lines in `trap.vhd`, 2 in
-  `osext_mem.vhd`. Result in GHDL: `rv32mi-sbreak` passes, `rv32mi-ma_fetch` fails test 2 instead of hanging,
-  all other riscv-tests as before, FreeRTOS demo output and cycle count unchanged (104555).
-- **B8 candidate (scratch only):** in `decode.vhd` `OPC_OP_IMM`, funct3 001 requires funct7 = 0000000, funct3 101
-  requires 0000000 (SRLI) or 0100000 (SRAI), everything else sets `exc_illegal`. With both candidates
-  `rv32mi-shamt` passes. Directed test (8 reserved encodings, 5 legal shifts) passes.
-- New findings logged in `miriv-bugs.md`: B11 (illegal instructions still write rd), B12 (OP funct7), B13
-  (mstatus without MPIE/MPP; mret always sets MIE).
-- Note on the test environment: it decides pass/fail from `a0`, upstream's env/p from TESTNUM (gp). The
-  PASS/FAIL macros set both, so results agree; `rv32mi-scall` passes through the environment's ecall path in
-  both, as its source says.
+- The B10 candidate was rejected (entry above, D2); the B8 candidate became D3.
+- Found while planning: B11, B12, B13.
 
 ## 2026-11-15 (night): B7 fixed, mscratch is a read/write register (core deviation D1)
 - `rtl/core/osext/csr.vhd`: the `MSCRATCH_ADR` branch reads and writes `mscratch` like `mtvec` (2 statements

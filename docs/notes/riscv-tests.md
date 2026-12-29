@@ -1,9 +1,8 @@
 # riscv-tests (goal 4)
 
-The upstream ISA tests (`riscv-software-src/riscv-tests`, directory `isa/`) run on striv
-in GHDL and on the board. Result on 2026-11-15, identical in simulation, in simulation
-through the JTAG loader, and on the Basys 3: **59 pass, 6 expected failures, 1 not built**
-(since the B7 fix of the same day: 60 pass, 5 expected failures; since D2 on 2026-11-18: 61 pass, 4; since D3 on 2026-11-30: 62 pass, 3; since D4 the same day: **63 pass, 2**, goal 4 reached).
+The upstream ISA tests (`riscv-software-src/riscv-tests`, directory `isa/`) run on striv in GHDL, in GHDL through the
+JTAG loader, and on the Basys 3, with identical results: **63 pass, 2 expected failures, 1 not built**. The first run
+(2026-11-15) had 6 expected failures; the other four were the core bugs B7 to B10 (`miriv-bugs.md`).
 
 ## What runs
 | Suite | Tests | Pass | Notes |
@@ -34,17 +33,14 @@ Not applicable to striv (RV32IM + Zicsr, machine mode only): rv32si (supervisor)
   `OK` or `FAIL xxxxxxxx` (`a0` in hex; `00000539` = 1337 = a trap the test did not expect),
   then loops forever. The runners decode this into "test N failed" / "unexpected trap";
   no output at all is reported as a hang.
+- Pass or fail is decided from `a0`, in upstream's env/p from TESTNUM (gp). The PASS/FAIL macros set both, so the
+  results agree.
 - Code at 0x40000000 (IMEM), data from 0x10 (DMEM). All tests are small: at most 941
   words of code and 100 words of data, against 4096 each.
 
 ## Running
-```
-sim/riscv_tests.sh                 # all, in parallel; about 30 s
-sim/riscv_tests.sh rv32ui-add      # selected tests
-JTAG=1 sim/riscv_tests.sh          # through the JTAG loader model
-fpga/basys3/hw_riscv_tests.sh      # on the board; about 50 s; /dev/ttyUSB1 must be free
-make -C fpga/basys3 run PROG=riscv-tests/build/rv32ui-add    # one test by hand
-```
+Commands: SKILLS.md S3b. One test by hand on the board: `make -C fpga/basys3 run PROG=riscv-tests/build/rv32ui-add`.
+
 Exit status 1 on an unexpected failure **or an unexpected pass** (XPASS), so
 `sim/riscv_tests.list` has to be updated when a bug gets fixed.
 
@@ -54,10 +50,7 @@ Exit status 1 on an unexpected failure **or an unexpected pass** (XPASS), so
 | rv32ui-ma_data | unexpected trap | striv raises load/store-address-misaligned; the test needs misaligned accesses to work | no, allowed by the spec |
 | rv32mi-pmpaddr | test 1 | PMP not implemented. Since D11 its CSRs trap, and the test's own handler reports that as test 1 (before: `pmpaddr0` read 0) | no, PMP is optional |
 
-B7 to B10 are in `miriv-bugs.md` with the experiments behind them. All four are fixed
-(D1-D4; `rv32mi-csr`, `rv32mi-sbreak`, `rv32mi-shamt`, `rv32mi-ma_fetch` pass); fixing B9 also needed B16. The owner decided to fix
-them one at a time (B7 first), each as a reviewed, documented deviation; goal 4 is reached when
-all built tests pass. `fence_i` stays skipped until Zifencei is implemented.
+`fence_i` stays skipped until Zifencei is implemented.
 
 ## Gotchas
 - The tests share a testbench run directory layout of their own

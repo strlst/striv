@@ -13,6 +13,8 @@ make -C sw/freertos/demo/rv32izicsr-miriv-gcc
 ```
 Output: `sw/<dir>/<name>.imem.mif` and `.dmem.mif` (hex words, one per line, memory byte order).
 **Check:** each file is ≤ 4096 lines (16 KiB per memory), e.g. `wc -l sw/c/md5.*.mif`.
+**Rebuild after every source change.** `sim/regress.sh`, `make load` and `make run` use the existing `.mif` files even
+if the source is newer. The FreeRTOS Makefile also does not track `FreeRTOSConfig.h`: run `make clean` there after changing it.
 Use another toolchain with `make RISCV_PREFIX=/path/to/riscv32-unknown-elf- ...`.
 
 ## S2 Simulate one program (GHDL)
@@ -74,12 +76,12 @@ an interrupt, a flush or a stall moves through the pipeline:
   regressions cover those.
 
 **Check:** the last line says `all classes pass`. Every class must take the interrupt at least
-once and show no `wrong` or `hang` runs. `not_taken` counts are informative, not failures:
-since D8 these are only pulses after the body ends, when the program has already switched
-interrupts off (before D8, B15 also lost pulses during stalls and flushes). If a core change makes a body
-slower, raise its `WINDOW` in the script. Reference results (D8, every cycle): ok/not taken 80/5,
-165/0, 305/5, 160/5, 1300/0, 336/9, 316/9, 291/9 for classes 1 to 8 (D5: 79/6, 106/59, 304/6,
-159/6, 127/1173, 239/106, 273/52, 224/76).
+once and show no `wrong` or `hang` runs. GHDL itself has crashed at random since 2026-12-28 (cause open, `status.md`),
+and the script reports such a run as `hang`: repeat each of these pulses several times. A crash passes when repeated, a
+real hang does not. `not_taken` counts are informative, not failures:
+these are pulses after the body ends, when the program has already switched
+interrupts off. If a core change makes a body slower, raise its `WINDOW` in the script. Reference results (every cycle,
+unchanged since D8): ok/not taken 80/5, 165/0, 305/5, 160/5, 1300/0, 336/9, 316/9, 291/9 for classes 1 to 8.
 
 ## S4 Unit benches
 ```
@@ -126,20 +128,33 @@ Loads go through the **loader session**: the first load starts a Vivado process 
 (about 10 s) which then stays open; it ends itself after an hour without requests
 (`SERVER_IDLE=<seconds>`, 0 = never) or with `session-stop`. `SESSION=0` on the make command line
 uses a fresh Vivado for that call instead (about 13 s). The session does not hold the cable
-between loads. If something looks stuck: `fpga/basys3/build/session/server.log`, then `session-stop`.
+between loads.
 `LOADFLAGS`: `--verify` (read back), `--no-zero` (keep the rest of DMEM), `--hold` (don't start).
 **Check:** the `STRIV: loaded ...` line and `golden ...: MATCH`. Protocol and gotchas: `docs/notes/jtag-loader.md`.
 Press btnC to restart the program (on the memory as it is now); `make -C fpga/basys3 uart` just watches.
-If ttyUSB1 is missing: replug the board, or check `ls /dev/serial/by-id/`.
+If something goes wrong: end of S7c.
+
+## S7b Hardware regression
+```
+fpga/basys3/hw_regress.sh [prog...]
+```
+Loads and checks every program that has a board golden, all on the one loader bitstream.
+About 1.5 minutes. `BAKED=1` uses one bitstream per program instead
+(about 5 minutes of Vivado each; several builds run fine in parallel: 16 cores, 30 GB).
 
 ## S7c Interactive: keep a terminal open, load programs next to it
 The workflow from miriv: one terminal stays connected to the UART, programs are loaded from another.
 ```
 # terminal 1: UART, 115200 8N1, no flow control (leave it open)
 minicom -D /dev/ttyUSB1 -b 115200
-# terminal 2: load as often as you like; each load restarts the CPU from a clean state
+# terminal 2: build, then load as often as you like; each load restarts the CPU from a clean state
+make -C sw/c helloworld
 make -C fpga/basys3 load PROG=c/helloworld
+# the same for the FreeRTOS demo
+make -C sw/freertos/demo/rv32izicsr-miriv-gcc main
+make -C fpga/basys3 load PROG=freertos/demo/rv32izicsr-miriv-gcc/main
 ```
+- Rebuild after every source change; `load` does not do it (S1).
 - `/dev/ttyUSB1` can change when other USB serial devices are plugged in; the stable name is
   `/dev/serial/by-id/usb-Digilent_Digilent_USB_Device_210183B462A3-if01-port0`.
 - Flow control must be off: the board has no RTS/CTS, and with hardware flow control on minicom
@@ -151,18 +166,33 @@ make -C fpga/basys3 load PROG=c/helloworld
 - Use `make load` here, **not** `make run` or `hw_regress.sh`: those open the port themselves, and
   two readers on one tty each get part of the bytes. Close minicom before running them.
 - `ttyUSB0` is the JTAG side of the same chip; don't open it.
-- btnC restarts the loaded program without reloading it (on the memory as it is now).
-- Not tested here: minicom is not installed on the development machine at the time of writing
-  (the UART settings are the ones `scripts/uart_capture.py` uses). `picocom -b 115200 /dev/ttyUSB1`
-  or `screen /dev/ttyUSB1 115200` work the same way.
+- `picocom -b 115200 /dev/ttyUSB1` or `screen /dev/ttyUSB1 115200` should work the same way (not tested).
 
-## S7b Hardware regression
-```
-fpga/basys3/hw_regress.sh [prog...]
-```
-Loads and checks every program that has a board golden, all on the one loader bitstream.
-About 1.5 minutes for the thirteen programs. `BAKED=1` uses one bitstream per program instead
-(about 5 minutes of Vivado each; several builds run fine in parallel: 16 cores, 30 GB).
+What the programs print:
+
+| PROG | Output |
+|---|---|
+| `c/helloworld` | `Hello, StRiV`, then the digits 0 to 9 slowly |
+| `c/md5`, `sort`, `multiply`, `towers`, `powers`, `matmul`, `primesieve` | results, then stops |
+| `c/inttest` | an exception, then a timer interrupt, with 3 s pauses |
+| `c/vecinttest` | after "program is finished", a timer interrupt about every 10 s; btnU raises the external interrupt |
+| `c/time`, `c/mtime` | a message about every 2 s, forever |
+| `freertos/demo/rv32izicsr-miriv-gcc/main` | `primesieve:` and `matmul:` lines, mixed mid-line by preemption, ending with both `task completed` |
+
+`vecinttest`, `time` and `mtime` have no golden, so `make run` captures their output without checking
+it. Don't press btnU in the FreeRTOS demo: its handler does not clear the external interrupt, so it is
+expected to re-enter forever (not tested, `docs/notes/game-demo.md`).
+
+To try your own C program, put `foo.c` in `sw/c`, run `make -C sw/c foo.imem.mif foo.dmem.mif` and load
+`PROG=c/foo`. Check the size as in S1. S9 adds it to the regression.
+
+If something goes wrong:
+- No output: check that no other program has ttyUSB1 open, then press btnC.
+- A load hangs or fails: read `fpga/basys3/build/session/server.log`, run
+  `make -C fpga/basys3 session-stop` and load again. `LOADFLAGS=--force-program` programs the
+  loader bitstream again.
+- ttyUSB1 is missing or renumbered: replug the board, or use the by-id name above; `make run` takes it as `UART=<path>`.
+- `make run` waits forever: the capture script could not open the port and exited. Stop it and check `/dev/ttyUSB1`.
 
 ## S8 Open in the Vivado GUI
 ```

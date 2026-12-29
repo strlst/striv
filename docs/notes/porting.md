@@ -3,7 +3,7 @@
 ## Mapping of miriv files
 | miriv | striv | change |
 |-------|-------|--------|
-| `vhdl/**` | `rtl/core/**` | formatting only (see `code-style.md`; `*.bak` dropped) |
+| `vhdl/**` | `rtl/core/**` | imported unchanged (`*.bak` dropped), then reformatted (`code-style.md`) and changed (`core-deviations.md`) |
 | `quartus/top.vhd`, `pll_altera.vhd` | `fpga/basys3/top_basys3.vhd` | MMCME2_BASE 100->75 MHz (VCO 900 MHz /12); reset sync (btnC or !locked); btnU through `sync` -> external interrupt controller (`rtl/soc/irqctl.vhd`, since D8) -> ext_irq; LEDs |
 | `bootloader.qxp` (netlist), `bootloader/{top,devices}.vhd` | `rtl/soc/devices.vhd` | merged sim/hw devices; JTAG loader optional (`JTAG_LOADER`); generics `MEM_ADR_WIDTH`, `TICK_CYCLES`, `UART_SIM`; rx/tx ports |
 | `bootloader/ram.vhd` (altsyncram), `bootloader_sim/src/ram.vhd` | `rtl/soc/ram.vhd` | one model for sim and synth; BRAM inference (byte-write template); textio init. Read register no longer reset to 'X' |
@@ -17,7 +17,7 @@
 | `software/{asm,c,freertos}` | `sw/` | `sw/toolchain.mk` (`RISCV_PREFIX`, `ARCH_FLAGS=-march=rv32im_zicsr -mabi=ilp32`); `ld -m elf32lriscv` for asm |
 
 ## Timing parity with miriv
-- Core: same RTL.
+- Core: same RTL at import. Cycle counts stopped matching miriv with D8 (`core-deviations.md`).
 - Memories: address registered, data the next cycle, `busy='0'`. Same as altsyncram
   (`outdata_reg_b=UNREGISTERED`, address registered) and as the miriv sim model.
 - UART TX in sim: `serial_port_sim` reports `tx_free='1'` all the time, as in miriv
@@ -29,5 +29,3 @@
 - All HDL is read with `read_vhdl -vhdl2008`. Vivado 2023.2 handles the
   untaken `if SIM generate` branch that references `serial_port_sim`, which
   is not part of the synthesis sources, without complaint.
-- `alu.vhd` latch: see miriv-bugs B1 (removed in D6, 2026-12-13).
-- Empty-memory build: 2365 LUT, 1144 FF, 8 BRAM tiles (4 IMEM + 4 DMEM), WNS +0.633 ns @ 75 MHz.

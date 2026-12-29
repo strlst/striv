@@ -1,9 +1,9 @@
 # Deviations of rtl/core from the miriv reference
 
-Every change to the code in `rtl/core` gets an entry here (newest last): what, why, the
-exact diff, and how it was verified. Formatting-only changes are not listed
-(`code-style.md`). Each deviation is planned first, reviewed by the owner, and committed
-on its own.
+Every change to the code in `rtl/core` gets an entry here (newest last): why, what changed, its scope, and how it was
+verified, with the numbers (those of D1 to D4 are in `status.md`, entry of the same date). Code is quoted where the text needs
+it; the exact diff is in the commit, e.g. `git log -p --grep='deviation D5)' -- rtl/core`. Formatting-only changes are not listed
+(`code-style.md`). Each deviation is planned first, reviewed by the owner, and committed on its own.
 
 ## D1 (2026-11-15): `mscratch` becomes readable and writable (fixes B7)
 
@@ -46,9 +46,10 @@ of CSR instructions are unchanged.
 set to 0"; `mret` sets MIE from MPIE and MPIE to 1; MPP is WARL and can only hold M on an
 M-only hart. MIE masks interrupts, never exceptions. miriv instead kept a `trapped_reg` in
 `osext_mem.vhd` (set by any trap, cleared by `mret`) that disabled exceptions **and**
-interrupts in a handler (B10: an `ecall` or `ebreak` inside a handler did nothing), and
+interrupts in a handler (`enable => not (cooldown or trapped_reg)`; B10: an `ecall` or `ebreak` inside a handler did nothing), and
 `mstatus` had only MIE, which `mret` always set to 1 (B13). The owner asked for the
-spec's design instead of a workaround on top of `trapped_reg`.
+spec's design instead of a workaround on top of `trapped_reg`: a second enable input on `trap.vhd` for exceptions only had
+passed the tests and was rejected.
 
 **Change** (4 files):
 - `osext_core_pkg.vhd`: constant `MS_MPIE = 7`.
@@ -230,16 +231,19 @@ programs (including FreeRTOS, which takes timer interrupts) are unchanged. An in
 that lands on a CSR-writing instruction is taken one instruction later than before.
 Not changed: interrupt pulses lost during stalls and flushes (B15).
 
-**Verification.** `status.md`, entry of the same date.
+**Verification.**
 - riscv-tests 63 passed, 2 expected failures (direct, `JTAG=1`, board); unit benches 13
   passed, 4 XFAIL; program regressions 10/10 with unchanged cycle counts (direct, `JTAG=1`,
   board).
 - Interrupt sweep (`sim/irq_sweep.sh`, SKILLS.md S3c; 8 instruction classes, one external interrupt pulse at
   every cycle of each class's body, about 2600 runs): 0 wrong signatures, 0 hangs. The
-  previous core gives wrong signatures in every class but ecall (1 to 14 per class at
-  every 8th cycle) and hangs in the ecall class (B17).
+  previous core (every 8th cycle) gives wrong signatures in ALU 9, load 7, store+UART 11, CSR 11, mul/div 11, jal/jalr 14 and
+  branch 1, and hangs in the ecall class (B17). ok/not taken for classes 1 to 8: 79/6, 106/59, 304/6, 159/6, 127/1173, 239/106,
+  273/52, 224/76; the pulses not taken are mostly B15.
 - B18 experiment (`jalr x0` followed by `csrw mscratch`): mscratch unchanged.
-- Loader bitstream: timing met at 75 MHz (WNS +0.801 ns), 2572 LUT, 32 known latches.
+- Loader bitstream: timing met at 75 MHz (WNS +0.801 ns, WHS +0.037 ns), 2572 LUT, 1299 FF, 32 known latches.
+- The `JTAG=1` runs were made on the candidate, which differs from the commit only by a rename (`kill_wb` to `cancel`) and a
+  comment.
 
 ## D6 (2026-12-13): ALU result `case` without `others`, no latch (fixes B1)
 
@@ -285,7 +289,7 @@ fails the build.
 so outputs and cycle counts of every program are unchanged. Only the netlist changes: the 32
 latches and their clock buffer disappear and the ALU path becomes a timed path.
 
-**Verification.** `status.md`, entry of the same date.
+**Verification.**
 - Loader bitstream: 0 latches; WNS +0.581 ns, WHS +0.065 ns (the worst path is still the
   multiplier; WNS has moved between +0.284 and +0.801 ns with placement in earlier builds);
   the ALU path to `aluresult_reg` now meets timing with +2.744 ns (10.42 ns, 16 logic levels), to
@@ -294,7 +298,8 @@ latches and their clock buffer disappear and the ALU path becomes a timed path.
 - Two variants were built in scratch: no `others`, and `others => R <= (others => '-')`.
   Both gave the same netlist.
 - riscv-tests, unit benches and program regressions in GHDL (direct and through the JTAG
-  loader) and on the board; no interrupt sweep (the ALU cannot trap or stall, SKILLS.md S3c).
+  loader) and on the board: 63 + 2 allowed, 13 + 4 XFAIL, 10/10 with identical cycle counts; no interrupt sweep (the
+  ALU cannot trap or stall, SKILLS.md S3c).
 
 ## D7 (2026-12-13): MEM takes bubbles while mul/div is busy (fixes B19)
 
@@ -330,7 +335,7 @@ flushed from EX and re-runs after `mret`. Outputs and cycle counts of all progra
 unchanged: the bubbles replace copies whose write-backs were overwritten anyway. Interrupts
 are still lost as before (B15, D8).
 
-**Verification.** `status.md`, entry of the same date.
+**Verification.**
 - Unit benches 13 + 4 XFAIL; riscv-tests 63 + 2 allowed (direct, `JTAG=1`, board); program
   regressions 10/10 with identical cycle counts (direct, `JTAG=1`, board).
 - Interrupt sweep (`sim/irq_sweep.sh`): passes every class at every cycle, with ok/not-taken counts
@@ -349,7 +354,10 @@ decode was stalled, when decode was flushed, or when MEM was flushed while the p
 `mtimecmp` is rewritten and the clint never saw another edge. On the board, with a tick every 40
 mtime ticks during a mul/div loop, the old core took 0 ticks and D8 takes 82. The owner chose the
 model of the privileged spec (Volume II, version 20250508) over repairing the pulse path. The
-spec text each part rests on is quoted below.
+spec text each part rests on is quoted below. Two repairs had been tried in scratch: closing the holes in the pulse path took
+interrupts twice (load 6, mul/div 10 runs of the sweep); latching the pulse into `mip` lost and duplicated nothing, but
+exposed B19. The pulse was lost at `osext_decode.vhd:69-71` (stall), `:73-74` (flush) and `osext_mem.vhd:65-66` (flush of MEM),
+line numbers before D8.
 
 **Core** (`pipeline.vhd`, `osext/osext_exec.vhd`, `osext/csr.vhd`; `osext/clint.vhd` removed from
 the repo and from `rtl/core.f`):
@@ -401,7 +409,7 @@ Open from the spec review: the interrupt priority in `trap.vhd` is software, ext
 asks for MEI, MSI, MTI (B21, fixed in D10). With MSIP read-only zero the effective order is MEI before
 MTI, as required.
 
-**Verification.** `status.md`, entry of the same date.
+**Verification.**
 - New regression entry `asm/mip_ro` (`EXT_IRQ_AT=300`): every CSR write form (`csrw`, `csrs`,
   `csrc`, `csrwi`, `csrsi`, `csrci`, all ones and all zeros) on `mip`, first with nothing pending
   (reads 0), then with MEIP and MTIP pending (reads 0x880). No write traps, `mie` stays writable for
@@ -416,6 +424,8 @@ MTI, as required.
   is not taken lies after the body, where the program has switched interrupts off.
 - Timer impact test (tick every 40 mtime ticks): in a mul/div loop the old core takes 0 ticks
   (GHDL and board) and D8 takes 2349 (GHDL) and 82 (board); in an ALU loop both take 198 (GHDL).
+- The `JTAG=1` runs and the full sweep were made on the scratch copy, which differs from the commit only by two comments in
+  `trap.vhd`.
 - Loader bitstream: WNS +0.588 ns, WHS +0.058 ns, 0 latches, 0 critical warnings, 8 BRAM; 2534 LUT
   (-46), 1252 FF (-15).
 
@@ -443,7 +453,7 @@ illegal-instruction exception is the choice already made for the shifts in D3.
 operations (decoded in `osext_decode.vhd`) do not reach the new check. A reserved encoding still gets an `aluop`, but
 the trap cancels the instruction in MEM (D5), so `rd` is not written.
 
-**Verification.** `status.md`, entry of the same date.
+**Verification.**
 - New regression entry `asm/illegal_op` (GHDL and board), all 1024 encodings: a reserved one traps once with mcause 2
   and mepc = the instruction and leaves `rd` alone; a defined one writes `rd` and does not trap; 1006 traps in total;
   a reserved word behind a taken branch or jump does not trap. On the core before D9 it fails at the first reserved
@@ -468,7 +478,7 @@ to the branch that is now first, and one comment line names the order.
 cannot reach it today: `mip.MSIP` is read-only zero (D8) and `int_vec` is tied to zero in `pipeline.vhd`. The change
 matters once a software interrupt source exists (a CLINT `msip` register), and only then can it be tested end to end.
 
-**Verification.** `status.md`, entry of the same date.
+**Verification.**
 - `trap` unit bench: one miriv vector expected the wrong order and was corrected; five vectors were added for
   interrupts pending in `mip` with vectored `mtvec`. On the old `trap.vhd` exactly the three vectors with external and
   software together fail; now all 27 pass.
@@ -525,7 +535,7 @@ mcounteren, menvcfg, mseccfg, mtinst, mtval2, the PMP registers. `time` (C01) tr
 medeleg or PMP registers has to set `mtvec` first. `unimp` (`csrrw x0, cycle, x0`) now traps, as it is meant to.
 `rv32mi-pmpaddr` stays an expected failure: its own handler now reports the trap.
 
-**Verification.** `status.md`, entry of the same date.
+**Verification.**
 - New unit bench `osext_decode`: all 4096 addresses with all six CSR instructions, rs1 and rd zero and nonzero, plus
   ECALL, EBREAK, MRET, WFI (98308 cases) against its own CSR list. On the old decoder exactly the 95712 accesses that
   must trap fail; now 0.
@@ -568,7 +578,7 @@ instruction in MEM traps, the reader is flushed.
 **Scope.** `mcountinhibit` still reads 0 (nothing is inhibited), `mhpmcounter3-31` and `mhpmevent3-31` still read 0, `time`
 (C01) still traps. The spec leaves the reset value open: after reset `minstret` counts one `nop` that fetch inserts.
 
-**Verification.** `status.md`, entry of the same date.
+**Verification.**
 - New regression entry `asm/counters`: 25 sequences with instruction counts worked out by hand (stalls, load-use, mul/div,
   jumps, branches, exceptions), then writes, carries, the read-only copies and `mcycle` during stalls. Fails on the
   old core. Eight deliberate mistakes in scratch copies of the new core (reader misses the instruction in MEM; a trapping,
