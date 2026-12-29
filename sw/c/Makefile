@@ -16,7 +16,7 @@ CFLAGS=-O0 -save-temps
 
 all: helloworld md5
 
-additional: sort multiply towers powers matmul primesieve time mtime inttest intsim vecinttest
+additional: sort multiply towers powers matmul primesieve time mtime inttest intsim vecinttest buttons oledtest
 
 helloworld: helloworld.imem.mif helloworld.dmem.mif
 md5: md5.imem.mif md5.dmem.mif
@@ -31,6 +31,8 @@ mtime: mtime.imem.mif mtime.dmem.mif
 inttest: inttest.imem.mif inttest.dmem.mif
 intsim: intsim.imem.mif intsim.dmem.mif
 vecinttest: vecinttest.imem.mif vecinttest.dmem.mif
+buttons: buttons.imem.mif buttons.dmem.mif
+oledtest: oledtest.imem.mif oledtest.dmem.mif
 
 helloworld.elf: libc.a crt0.o helloworld.o
 	${LD} $^ -L. -lc -o $@
@@ -93,4 +95,4 @@ clean:
 
 .PRECIOUS: %.o
 .PHONY: all lib helloworld md5
-.PHONY: additional sort multiply towers powers matmul primesieve time mtime inttest intsim vecinttest
+.PHONY: additional sort multiply towers powers matmul primesieve time mtime inttest intsim vecinttest buttons oledtest
