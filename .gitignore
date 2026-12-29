@@ -14,3 +14,4 @@ vivado_*.str
 __pycache__/
 *.pyc
 sw/riscv-tests/build/
+sw/freertos/demo/blocks/host/build/

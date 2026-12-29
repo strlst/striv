@@ -2,6 +2,12 @@
 
 Verification and numbers of a core change are in `core-deviations.md`; for D1 to D4 they are here.
 
+## 2026-12-29: Goal 5 step 3, game logic and drawing
+- `sw/freertos/demo/blocks`: `game.c` (rules, auto-repeat, speeds; one call per 20 ms frame) and `draw.c` (draws only what
+  changed). No hardware or OS calls. About 4.2 KB in all with `-Os`, tables included.
+- `make host-test` there: directed tests of each rule, then 8 random games of 60000 frames that check the state and compare
+  the incremental drawing with a full one. Eight faults planted on purpose were all noticed. Nothing has run on striv yet.
+
 ## 2026-12-29: Goal 5 step 2, display hardware
 - New `oled.vhd` and `oled_spi.vhd`: framebuffer of 2 BRAM tiles, SPI at 6.25 MHz, and a step table for the power-on,
   initialization and power-off sequence that a program cannot disturb. No change in `rtl/core`.

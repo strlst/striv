@@ -77,7 +77,8 @@ sim/             GHDL: Makefile, tb/tb_cpu.vhd, tb/jtag_bfm_pkg.vhd, tb/ssd1331.
                  riscv_tests.sh, riscv_tests.list (expected failures), irq_sweep.sh + irq_sweep/ (interrupt sweep)
 fpga/basys3/     top_basys3.vhd, basys3.xdc, build.tcl, program.tcl, project.tcl, Makefile,
                  jtag_lib.tcl + server.tcl + striv-session (loader session), load.tcl, peek.tcl (one-shot)
-sw/              asm/, c/, freertos/ (from miriv/software), toolchain.mk, c/host/ (host reference builds),
+sw/              asm/, c/, freertos/ (from miriv/software; demo/blocks/ = the game, new in striv), toolchain.mk,
+                 c/host/ (host reference builds),
                  riscv-tests/ (Makefile, env/, upstream/ = git submodule; clone with --recursive)
 scripts/         uart_capture.py, format_vhdl.sh + vhdl_tokens.py (code style)
 docs/notes/      memory files, one topic each; README.md lists them

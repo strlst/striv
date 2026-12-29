@@ -93,7 +93,7 @@ All steps go to the branch `game`; the owner reviews the branch before it is mer
 |---|---|---|
 | 1 | debounced buttons, input events, reset by SW15 | done, `status.md` 2026-12-29 |
 | 2 | display hardware, simulation model of the SSD1331, load script, test pattern | done, `status.md` 2026-12-29 |
-| 3 | game logic and drawing, with a host test | open |
+| 3 | game logic and drawing, with a host test | done, `status.md` 2026-12-29 |
 | 4 | FreeRTOS program, self-playing build, regressions | open |
 
 ## Sources

@@ -83,6 +83,12 @@ these are pulses after the body ends, when the program has already switched
 interrupts off. If a core change makes a body slower, raise its `WINDOW` in the script. Reference results (every cycle,
 unchanged since D8): ok/not taken 80/5, 165/0, 305/5, 160/5, 1300/0, 336/9, 316/9, 291/9 for classes 1 to 8.
 
+## S3d Game logic on the host
+```
+make -C sw/freertos/demo/blocks host-test                  # about 5 s; ends with "game: ok"
+make -C sw/freertos/demo/blocks host-test PICTURES=/tmp/x/  # also writes the screens as /tmp/x/*.ppm (existing directory)
+```
+
 ## S4 Unit benches
 ```
 sim/unit/run.sh [alu csr ...]
