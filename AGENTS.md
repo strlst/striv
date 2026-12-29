@@ -58,10 +58,11 @@ Rules from the owner:
   when the owner asked for it or it is part of an approved plan.
 
 ## Status (only what is true now; history is in `docs/notes/status.md`)
-- Goals 1 to 4 are reached. **Now: Goal 5** (game, on the branch `game`), then Goal 6 (CI). One item at a time, each committed on its own.
+- Goals 1 to 4 are reached. **Now: Goal 5** (game: all steps done on the branch `game`, owner's review and merge open), then Goal 6 (CI). One item at a time, each committed on its own.
 - `rtl/core` started as a copy of `miriv/vhdl`; every code change since is a reviewed deviation, D1 to D12
   (`docs/notes/core-deviations.md`). Since D8 the cycle counts no longer match miriv's.
-- No known bug is open (`docs/notes/miriv-bugs.md`).
+- One known bug is open, B24: `auipc` results lack the upper address bits (`docs/notes/miriv-bugs.md`). Use `lui`
+  (`%hi`/`%lo`) in assembly for addresses that get compared.
 - All regressions pass in GHDL and on the board, except 2 riscv-tests that the spec allows to fail (`sim/riscv_tests.list`) and
   4 unit benches with stale miriv references (XFAIL, `docs/notes/unit-tests.md`).
 - Timing is met at 75 MHz with a thin margin: read `docs/notes/hardware.md` before adding logic.

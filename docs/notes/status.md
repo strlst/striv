@@ -2,6 +2,17 @@
 
 Verification and numbers of a core change are in `core-deviations.md`; for D1 to D4 they are here.
 
+## 2026-12-29: Goal 5 step 4, the game on FreeRTOS
+- `sw/freertos/demo/blocks`: `main` is the game, `selfplay` the build that plays a fixed script. Design: `game-demo.md`. No
+  change in `rtl/`.
+- `selfplay` prints the same text natively, in GHDL (plain and through JTAG) and on the board; in GHDL the last picture is
+  compared as well (new in `sim/regress.sh`: an optional golden `.ppm`). Board regression: all pass.
+- `main` in GHDL with scripted buttons, shortened times and data memory full of garbage (as after a reset): start, drop,
+  pause, resume, display off without input, and the button that wakes it does not start a game. Played by the owner on the board: everything works.
+- Stack use on the board, title screen (words): game 58 of 256, log 54 of 192, idle 34 of 128, interrupts 6 of 128.
+- Found on the way: B24 (`auipc` loses the upper address bits). GHDL ran at about half its usual speed, with the CPU of
+  the machine at 91 to 97 degrees.
+
 ## 2026-12-29: Goal 5 step 3, game logic and drawing
 - `sw/freertos/demo/blocks`: `game.c` (rules, auto-repeat, speeds; one call per 20 ms frame) and `draw.c` (draws only what
   changed). No hardware or OS calls. About 4.2 KB in all with `-Os`, tables included.

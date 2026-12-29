@@ -76,8 +76,12 @@ static void message(volatile uint8_t *fb, int y, const char *a, const char *b, u
     text(fb, 10, y + 8, b, WHITE);
 }
 
+typedef uint32_t __attribute__((may_alias)) word_t;
+
 static void background(volatile uint8_t *fb) {
-    rect(fb, 0, 0, SCREEN_W, SCREEN_H, BLACK);
+    // whole words: four times as fast
+    for (int i = 0; i < SCREEN_W * SCREEN_H / 4; i++)
+        ((volatile word_t *)fb)[i] = BLACK;
     rect(fb, 0, FIELD_Y - 1, FIELD_W * CELL + 1, 1, GREY);
     rect(fb, 0, FIELD_Y + FIELD_H * CELL, FIELD_W * CELL + 1, 1, GREY);
     rect(fb, FIELD_W * CELL, FIELD_Y, 1, FIELD_H * CELL, GREY);

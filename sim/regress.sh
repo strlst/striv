@@ -6,7 +6,8 @@
 #   JTAG=1 sim/regress.sh ...      load each program through the JTAG loader (same goldens and cycle counts)
 #   UPDATE=1 sim/regress.sh ...    (re)write golden files from the current output (review the diff!)
 #
-# For each program: run tb_cpu, compare output.txt with sim/golden/<prog>.txt,
+# For each program: run tb_cpu, compare output.txt with sim/golden/<prog>.txt (and, if there is a
+# golden <prog>.ppm, the last frame of the display, written with OLED_IMAGES=frame),
 # and print the cycle statistics tb_cpu reports, which serve as the timing baseline.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -30,7 +31,7 @@ while read -r prog max idle rest; do
     fi
     rdir="$BUILD/run${JTAG:+-jtag}/$prog"; mkdir -p "$rdir"
     gen=(); for g in ${rest:-}; do gen+=("-g$g"); done
-    ( cd "$rdir" && rm -f output.txt && ghdl -r "${FLAGS[@]}" tb_cpu \
+    ( cd "$rdir" && rm -f output.txt frame*.ppm && ghdl -r "${FLAGS[@]}" tb_cpu \
         -gIMEM="$imem" -gDMEM="$dmem" -gMAX_CYCLES="$max" -gIDLE_CYCLES="$idle" "${extra[@]}" "${gen[@]}" ) > "$rdir/sim.log" 2>&1
     stats=$(grep -o 'striv-sim: cycles=.*' "$rdir/sim.log" | sed 's/striv-sim: //')
     gold="$HERE/golden/$prog.txt"
@@ -40,6 +41,8 @@ while read -r prog max idle rest; do
     fi
     if [ ! -f "$gold" ]; then
         echo "FAIL  $prog (no golden file $gold)"; fail=$((fail+1)); failed+=("$prog")
+    elif [ -f "${gold%.txt}.ppm" ] && ! cmp -s "$(ls -v "$rdir"/frame*.ppm 2>/dev/null | tail -1)" "${gold%.txt}.ppm"; then
+        echo "FAIL  $prog ($stats; last picture differs from ${gold%.txt}.ppm)"; fail=$((fail+1)); failed+=("$prog")
     elif cmp -s "$rdir/output.txt" "$gold"; then
         echo "PASS  $prog ($stats)"; pass=$((pass+1))
     else

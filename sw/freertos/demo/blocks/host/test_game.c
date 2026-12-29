@@ -271,7 +271,7 @@ static void test_over_and_pause(void) {
 }
 
 // ---- drawing ----
-static uint8_t fb_area[SCREEN_W * SCREEN_H + 128];  // with guard bytes
+static _Alignas(4) uint8_t fb_area[SCREEN_W * SCREEN_H + 128];  // with guard bytes
 static uint8_t *const fb = fb_area + 64;
 
 static void guards(void) {
@@ -290,7 +290,7 @@ static void full_draw(const game_t *state, uint8_t *out) {
 static const char *pictures;
 static void picture(const char *name) {
     if (!pictures) return;
-    static uint8_t img[SCREEN_W * SCREEN_H];
+    static _Alignas(4) uint8_t img[SCREEN_W * SCREEN_H];
     char path[500];
     snprintf(path, sizeof path, "%s%s.ppm", pictures, name);
     FILE *f = fopen(path, "w");
@@ -339,7 +339,7 @@ static unsigned player(void) {
 // A long random game (with aim: the player above most of the time): the state stays consistent, and
 // drawing only the changes gives the same picture as drawing everything.
 static unsigned test_random(uint32_t seed, int frames, int aim) {
-    static uint8_t ref[SCREEN_W * SCREEN_H];
+    static _Alignas(4) uint8_t ref[SCREEN_W * SCREEN_H];
     view_t v;
     memset(fb_area, 0x5A, sizeof fb_area);
     memset(&v, 0xA5, sizeof v);

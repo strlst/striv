@@ -18,7 +18,7 @@ typedef struct {
 
 void view_init(view_t *v);
 
-// Bring the framebuffer up to date. Returns 0 if nothing has changed.
+// Bring the framebuffer (word-aligned) up to date. Returns 0 if nothing has changed.
 int draw_game(view_t *v, volatile uint8_t *fb, const game_t *g);
 
 #endif

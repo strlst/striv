@@ -10,6 +10,7 @@ to the repo root. Prerequisites: `ghdl` (6.0+), `riscv-none-elf-*` on PATH
 make -C sw/c helloworld md5          # or: make -C sw/c all additional
 make -C sw/asm                       # all asm tests
 make -C sw/freertos/demo/rv32izicsr-miriv-gcc
+make -C sw/freertos/demo/blocks      # the game: main and selfplay
 ```
 Output: `sw/<dir>/<name>.imem.mif` and `.dmem.mif` (hex words, one per line, memory byte order).
 **Check:** each file is ≤ 4096 lines (16 KiB per memory), e.g. `wc -l sw/c/md5.*.mif`.
@@ -85,7 +86,8 @@ unchanged since D8): ok/not taken 80/5, 165/0, 305/5, 160/5, 1300/0, 336/9, 316/
 
 ## S3d Game logic on the host
 ```
-make -C sw/freertos/demo/blocks host-test                  # about 5 s; ends with "game: ok"
+make -C sw/freertos/demo/blocks host-test                  # about 5 s; "game: ok", then compares a native self-play with the goldens
+make -C sw/freertos/demo/blocks goldens                    # rewrites these goldens, after a wanted change of rules, drawing or script
 make -C sw/freertos/demo/blocks host-test PICTURES=/tmp/x/  # also writes the screens as /tmp/x/*.ppm (existing directory)
 ```
 
@@ -186,9 +188,11 @@ What the programs print:
 | `c/buttons` | a line for every press and release of the five buttons and SW0 (raised as interrupts) |
 | `c/oledtest` | a test pattern on the OLED module; the buttons move a dot, the display goes off after a minute without input |
 | `c/time`, `c/mtime` | a message about every 2 s, forever |
+| `freertos/demo/blocks/main` | the game on the OLED: any button starts, SW0 up pauses; prints each piece, line and score |
+| `freertos/demo/blocks/selfplay` | plays a short game by itself, ends with `done` |
 | `freertos/demo/rv32izicsr-miriv-gcc/main` | `primesieve:` and `matmul:` lines, mixed mid-line by preemption, ending with both `task completed` |
 
-`vecinttest`, `buttons`, `time` and `mtime` have no golden, so `make run` captures their output without checking
+`vecinttest`, `buttons`, `blocks/main`, `time` and `mtime` have no golden, so `make run` captures their output without checking
 it. Don't press btnU in the FreeRTOS demo: its handler does not clear the external interrupt, so it is
 expected to re-enter forever (not tested).
 

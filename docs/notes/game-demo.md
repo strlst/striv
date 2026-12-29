@@ -78,7 +78,9 @@ Buttons and switches: header of `rtl/soc/irqctl.vhd` (from 0xFFFF4000). Display 
 - The game logic is plain C without hardware or OS calls, so it can also be tested on the host.
 - `memcpy` in the present demo's `util.c` returns the advanced pointer instead of `dest`; the new program needs a correct one.
 - A reset does not restore `.data` and `.bss` (the BRAM keeps its contents), so the program sets up its state itself.
-- Memory (est., 16 KB each): IMEM 8 to 9 KB for kernel, port and queue, and 4 to 5 KB for the game; DMEM about 6 KB in all.
+- The self-playing build does not wait between frames: GHDL runs about 4000 cycles per second, and a 20 ms frame has 60000.
+- Memory: IMEM 12.4 of 16 KB, DMEM 4.7 KB with the stacks (`make` prints it). `blocks.ld` stops the build on an overflow,
+  and on initialised writable data, which a reset would not restore.
 
 ## Before the module is plugged in for the first time (board off while plugging)
 1. The module is rev B; its pin 1, VCC and GND labels match the table; VCC and GND are not shorted.
@@ -94,7 +96,7 @@ All steps go to the branch `game`; the owner reviews the branch before it is mer
 | 1 | debounced buttons, input events, reset by SW15 | done, `status.md` 2026-12-29 |
 | 2 | display hardware, simulation model of the SSD1331, load script, test pattern | done, `status.md` 2026-12-29 |
 | 3 | game logic and drawing, with a host test | done, `status.md` 2026-12-29 |
-| 4 | FreeRTOS program, self-playing build, regressions | open |
+| 4 | FreeRTOS program, self-playing build, regressions | done, `status.md` 2026-12-29 |
 
 ## Sources
 - PmodOLEDrgb: Digilent reference manual and schematic rev B.0 (`digilent.com/reference/pmod/pmodoledrgb`), code in
