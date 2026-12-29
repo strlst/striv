@@ -41,11 +41,12 @@ portably or for Xilinx.
   [riscv-tests](https://github.com/riscv-software-src/riscv-tests) (rv32ui, rv32um, rv32mi) pass
   in simulation and on the board; the other two fail in ways the specification allows (listed in
   `docs/notes/riscv-tests.md`).
-- **Bugs from the original are fixed, one at a time.** All of those found so far are
+- **Bugs from the original are fixed, one at a time.** All of those found so far but one (B24) are
   fixed, in the core and in the software. `docs/notes/miriv-bugs.md` lists every bug with
   its evidence and its fix.
-- **Next:** a FreeRTOS game on a small OLED display, then CI, then a look at whether Linux is feasible on this
-  board.
+- **Runs a game.** A falling-blocks game on FreeRTOS, shown on a small OLED display (PmodOLEDrgb) and played with the
+  board's buttons (`docs/notes/game-demo.md`).
+- **Next:** CI, then a look at whether Linux is feasible on this board.
 
 ## Quick start
 
@@ -115,7 +116,7 @@ and these files are what keeps that work consistent from one session to the next
 | `docs/notes/core-deviations.md` | Every code change to the core since miriv, with reason and verification |
 | `docs/notes/miriv-bugs.md` | Bugs found in the original design and software, with evidence and state (fixed or open) |
 | `docs/notes/ext-irq-pmod.md` | Future target: external interrupt lines on Pmod JA, driven by an MCU board |
-| `docs/notes/game-demo.md` | Next goal: a FreeRTOS game on a PmodOLEDrgb display, played with the push buttons |
+| `docs/notes/game-demo.md` | The FreeRTOS game on a PmodOLEDrgb display, played with the push buttons |
 
 ## Origin and credits
 

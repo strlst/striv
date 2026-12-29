@@ -19,7 +19,7 @@ Goals 1 to 4 are reached: port to the Basys 3 (1), loading programs over JTAG wi
 an open Vivado session (3), the full `riscv-tests` suite (4). `fence_i` stays skipped until Zifencei gets implemented some
 time later.
 
-5. **FreeRTOS game on an OLED** (owner, 2026-12-29): a falling-blocks game on a Digilent PmodOLEDrgb, played with the push
+5. **FreeRTOS game on an OLED** (reached 2026-12-30): a falling-blocks game on a Digilent PmodOLEDrgb, played with the push
    buttons; framebuffer and display control in hardware, debug output over the UART. Decisions, pinout, steps and their
    state: `docs/notes/game-demo.md`. Read its power sequence before touching anything that drives the display.
 6. CI on GitHub where it fits (GHDL sim and sw builds; no Vivado in CI).
@@ -58,7 +58,7 @@ Rules from the owner:
   when the owner asked for it or it is part of an approved plan.
 
 ## Status (only what is true now; history is in `docs/notes/status.md`)
-- Goals 1 to 4 are reached. **Now: Goal 5** (game: all steps done on the branch `game`, owner's review and merge open), then Goal 6 (CI). One item at a time, each committed on its own.
+- Goals 1 to 5 are reached. **Next: Goal 6** (CI). One item at a time, each committed on its own.
 - `rtl/core` started as a copy of `miriv/vhdl`; every code change since is a reviewed deviation, D1 to D12
   (`docs/notes/core-deviations.md`). Since D8 the cycle counts no longer match miriv's.
 - One known bug is open, B24: `auipc` results lack the upper address bits (`docs/notes/miriv-bugs.md`). Use `lui`

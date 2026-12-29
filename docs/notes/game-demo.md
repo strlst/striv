@@ -1,6 +1,6 @@
 # Goal 5: falling-blocks game on FreeRTOS with the PmodOLEDrgb
 
-Status: plan approved by the owner on 2026-12-29, implementation in steps (table at the end). Values marked "est." are
+Status: done, merged into `master` on 2026-12-30. Values marked "est." are
 estimates. This replaces the earlier plan for a game on the switches, LEDs and seven-segment display ("Reactor"), which
 the owner cancelled; it is in the git history of this file.
 
@@ -89,7 +89,7 @@ Buttons and switches: header of `rtl/soc/irqctl.vhd` (from 0xFFFF4000). Display 
 3. Both pin rows are fully seated, not shifted by one column.
 
 ## Steps (one commit each, after the owner's OK)
-All steps go to the branch `game`; the owner reviews the branch before it is merged into `master`.
+All steps were made on the branch `game`, which the owner reviewed before the merge.
 
 | Step | Content | State |
 |---|---|---|
