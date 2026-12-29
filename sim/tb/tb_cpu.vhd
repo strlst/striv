@@ -27,6 +27,7 @@ entity tb_cpu is
     IDLE_CYCLES : natural := 0;
     TICK_CYCLES : natural := 3;
     EXT_IRQ_AT  : natural := 0;    -- >0: pulse the external interrupt line for one cycle at this cycle
+    INPUT_SCRIPT : string := "";   -- levels of the buttons and switches (irqctl): "cycle:hex,cycle:hex,...", in order
     -- true: synthesizable UART (as on hardware) + bit-level RX decoder writing output.txt;
     -- false: miriv's sim UART (file writer, never busy). Cycle counts differ between the two.
     REAL_UART   : boolean := false;
@@ -46,6 +47,7 @@ architecture bench of tb_cpu is
 
   signal tim_irq, ext_irq : std_logic := '0';
   signal ext_line : std_logic := '0';
+  signal inputs : std_logic_vector(5 downto 0) := (others => '0');
 
   signal mem_i_in,  mem_d_in  : mem_in_type;
   signal mem_i_out, mem_d_out : mem_out_type;
@@ -113,6 +115,7 @@ begin
       tim_irq => tim_irq,
       ext_line => ext_line,
       ext_irq  => ext_irq,
+      inputs   => inputs,
       rx      => '1',
       tx      => tx,
 
@@ -234,6 +237,32 @@ begin
   end generate;
 
   ext_line <= '1' when EXT_IRQ_AT > 0 and cycle = EXT_IRQ_AT else '0';
+
+  gen_inputs : if INPUT_SCRIPT /= "" generate
+    input_script_p : process
+      variable l : line;
+      variable at : natural;
+      variable c : character;
+      variable v : std_logic_vector(7 downto 0);
+    begin
+      write(l, INPUT_SCRIPT);
+      while l'length > 0 loop
+        read(l, at);
+        read(l, c);
+        assert c = ':' report "INPUT_SCRIPT: expected ':'" severity failure;
+        hread(l, v);
+        if l'length > 0 then
+          read(l, c);
+          assert c = ',' report "INPUT_SCRIPT: expected ','" severity failure;
+        end if;
+        while cycle < at loop
+          wait until rising_edge(clk);
+        end loop;
+        inputs <= v(inputs'range);
+      end loop;
+      wait;
+    end process;
+  end generate;
 
   monitor : process(clk)
     variable last_uart : natural := 0;

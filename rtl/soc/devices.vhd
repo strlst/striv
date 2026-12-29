@@ -39,6 +39,7 @@ entity devices is
     tim_irq : out std_logic;
     ext_line : in  std_logic := '0';  -- external interrupt line (synchronous)
     ext_irq  : out std_logic;         -- pending external interrupt (mip.MEIP)
+    inputs   : in  std_logic_vector(5 downto 0) := (others => '0');  -- buttons and switches (debounced), see irqctl
 
     rx      : in  std_logic := '1';
     tx      : out std_logic;
@@ -295,6 +296,7 @@ begin
       irqctl_out => irqctl_out,
       irqctl_in  => irqctl_in,
       line       => ext_line,
+      inp        => inputs,
       irq        => ext_irq
       );
 

@@ -13,8 +13,13 @@
 -- after configuration. The loader works on such a bitstream as well.
 --
 --   clk100  W5   100 MHz oscillator -> MMCM -> 75 MHz (miriv's frequency)
---   btnC    U18  reset (active high)
---   btnU    T18  external interrupt line, synchronized, into the interrupt controller (devices)
+--   btnU    T18  input 0, and the external interrupt line of the interrupt controller (irqctl)
+--   btnL    W19  input 1
+--   btnR    T17  input 2
+--   btnD    U17  input 3
+--   btnC    U18  input 4
+--   sw0     V17  input 5
+--   sw15    R2   reset: every change of the switch resets, its position has no meaning
 --   RsRx    B18  UART RX (from the FT2232)
 --   RsTx    A18  UART TX (to the FT2232), 115200 8N1
 --   led(0)       MMCM locked
@@ -36,12 +41,18 @@ entity top_basys3 is
     DMEM_FILE : string  := "";
     CLK_FREQ  : natural := 75000000;
     BAUD      : natural := 115200;
-    RUN_AT_POWERUP : std_logic := '1'  -- '0': hold the CPU in reset until a program is loaded
+    RUN_AT_POWERUP : std_logic := '1';  -- '0': hold the CPU in reset until a program is loaded
+    DEBOUNCE_CYCLES : positive := 750000  -- 10 ms
   );
   port (
     clk100 : in  std_logic;
-    btnC   : in  std_logic;
     btnU   : in  std_logic;
+    btnL   : in  std_logic;
+    btnR   : in  std_logic;
+    btnD   : in  std_logic;
+    btnC   : in  std_logic;
+    sw0    : in  std_logic;
+    sw15   : in  std_logic;
     RsRx   : in  std_logic;
     RsTx   : out std_logic;
     led    : out std_logic_vector(3 downto 0)
@@ -53,14 +64,18 @@ architecture rtl of top_basys3 is
   signal locked : std_logic;
 
   signal rst_sync : std_logic_vector(3 downto 0) := (others => '0');
-  signal res_n    : std_logic;   -- board reset (button, MMCM lock)
+  signal res_n    : std_logic;   -- board reset (sw15, MMCM lock)
+  signal por_sync : std_logic_vector(3 downto 0) := (others => '0');
+  signal por_n    : std_logic;   -- power-on reset (MMCM lock only)
+  signal res_req  : std_logic;   -- sw15 was moved
   signal sys_res_n : std_logic;  -- res_n and the loader's run bit
 
   signal j_tck_raw, j_tck, j_tdi, j_capture, j_shift, j_update : std_logic;
   signal j_sel_adr, j_sel_wr, j_sel_rd : std_logic;
   signal j_tdo_adr, j_tdo_dta : std_logic;
 
-  signal ext_line, ext_irq, tim_irq, tx : std_logic;
+  signal ext_irq, tim_irq, tx : std_logic;
+  signal inputs_raw, inputs : std_logic_vector(5 downto 0);
 
   signal mem_i_in,  mem_d_in  : mem_in_type;
   signal mem_i_out, mem_d_out : mem_out_type;
@@ -94,20 +109,38 @@ begin
   fb_bufg  : BUFG port map (I => clkfb,    O => clkfb_buf);
   clk_bufg : BUFG port map (I => clk_mmcm, O => clk);
 
-    -- reset: asserted asynchronously (button or MMCM not locked),
-    -- released synchronously to clk
-  reset_p : process(clk, btnC, locked)
+    -- resets: asserted asynchronously while the MMCM is not locked, released
+    -- synchronously to clk. A change of sw15 asserts res_n for four cycles.
+  reset_p : process(clk, locked)
   begin
-    if btnC = '1' or locked = '0' then
+    if locked = '0' then
+      por_sync <= (others => '0');
       rst_sync <= (others => '0');
     elsif rising_edge(clk) then
-      rst_sync <= rst_sync(rst_sync'high-1 downto 0) & '1';
+      por_sync <= por_sync(por_sync'high-1 downto 0) & '1';
+      if res_req = '1' then
+        rst_sync <= (others => '0');
+      else
+        rst_sync <= rst_sync(rst_sync'high-1 downto 0) & '1';
+      end if;
     end if;
   end process;
+  por_n <= por_sync(por_sync'high);
   res_n <= rst_sync(rst_sync'high);
 
-  -- JTAG loader access. The three primitives see the same TAP; TCK, TDI,
-  -- CAPTURE, SHIFT and UPDATE are taken from the first one.
+  toggle_reset_inst : entity work.toggle_reset
+    generic map (
+      STABLE_CYCLES => DEBOUNCE_CYCLES
+      )
+    port map (
+      clk    => clk,
+      res_n  => por_n,
+      switch => sw15,
+      req    => res_req
+      );
+
+    -- JTAG loader access. The three primitives see the same TAP; TCK, TDI,
+    -- CAPTURE, SHIFT and UPDATE are taken from the first one.
   bscan_adr : BSCANE2
     generic map (JTAG_CHAIN => 2)
     port map (
@@ -134,17 +167,21 @@ begin
 
   tck_bufg : BUFG port map (I => j_tck_raw, O => j_tck);
 
-  ext_irq_sync : entity work.sync
-    generic map (
-      SYNC_STAGES => 2,
-      RESET_VALUE => '0'
-      )
-    port map (
-      clk      => clk,
-      res_n    => res_n,
-      data_in  => btnU,
-      data_out => ext_line
-      );
+    -- not reset by sw15, so the levels are right from a program's first instruction on
+  inputs_raw <= sw0 & btnC & btnD & btnR & btnL & btnU;
+  gen_inputs : for i in inputs'range generate
+    debounce_inst : entity work.debounce
+      generic map (
+        STABLE_CYCLES => DEBOUNCE_CYCLES
+        )
+      port map (
+        clk      => clk,
+        res_n    => por_n,
+        data_in  => inputs_raw(i),
+        data_out => inputs(i),
+        valid    => open
+        );
+  end generate;
 
   core_inst : entity work.core
     port map (
@@ -186,8 +223,9 @@ begin
       jtag_tdo_dta => j_tdo_dta,
 
       tim_irq => tim_irq,
-      ext_line => ext_line,
+      ext_line => inputs(0),
       ext_irq  => ext_irq,
+      inputs   => inputs,
       rx      => RsRx,
       tx      => tx,
 

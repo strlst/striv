@@ -1,5 +1,7 @@
 # portable SoC devices (synthesizable; paths relative to repo root)
 rtl/soc/sync.vhd
+rtl/soc/debounce.vhd
+rtl/soc/toggle_reset.vhd
 rtl/soc/fifo_1c1r1w.vhd
 rtl/soc/serial_port_rx_fsm.vhd
 rtl/soc/serial_port_tx_fsm.vhd

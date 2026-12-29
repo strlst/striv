@@ -9,16 +9,18 @@
   - the ttys are `crw-rw-rw-`; the udev rules are installed
   - UART settings: 115200 8N1, no flow control. Manual terminal: `minicom -D /dev/ttyUSB1 -b 115200`
     (SKILLS.md S7c); only one program may read the port at a time
-- Pins used: clk100 W5, btnC U18 (reset), btnU T18 (external interrupt line, into `rtl/soc/irqctl.vhd`), RsRx B18,
-  RsTx A18, led[3:0] U16 E19 U19 V19.
+- Pins used: clk100 W5, RsRx B18, RsTx A18, led[3:0] U16 E19 U19 V19, buttons btnU T18, btnL W19, btnR T17, btnD U17,
+  btnC U18, switches SW0 V17 and SW15 R2.
+- Buttons and SW0 are debounced (10 ms) and go to `rtl/soc/irqctl.vhd`, whose header lists the registers. btnU is also its
+  external interrupt line. Every move of SW15, up or down, resets CPU and devices; the memories keep their contents.
 - Programming: the loader bitstream once (`fpga/basys3/load.tcl` does it when needed), then
   programs over JTAG (`jtag-loader.md`). `fpga/basys3/program.tcl` programs any bitstream
   (Vivado hw_server, volatile). There is no flash programming yet.
 - pyserial is not installed. `scripts/uart_capture.py` uses termios only.
 
 ## Current loader bitstream (update after every RTL change)
-D12, 2026-12-28, 75 MHz: WNS +0.219 ns (post-synthesis 0.588 ns), WHS +0.027 ns, 0 latches; 2845 LUT, 1383 FF, 8 BRAM
-tiles. The worst path is in the multiplier. The margin is thin.
+2026-12-29, 75 MHz: WNS +0.554 ns (post-synthesis 0.588 ns, as before), WHS +0.047 ns, 0 latches; 3069 LUT, 1577 FF,
+8 BRAM tiles. The worst path is in the multiplier. The margin is thin.
 
 ## Reading the timing slack (WNS)
 - The worst path is inside the single-cycle multiplier (`muldiv2`), so the routed WNS mostly reflects how well that

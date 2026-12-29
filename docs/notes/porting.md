@@ -4,7 +4,7 @@
 | miriv | striv | change |
 |-------|-------|--------|
 | `vhdl/**` | `rtl/core/**` | imported unchanged (`*.bak` dropped), then reformatted (`code-style.md`) and changed (`core-deviations.md`) |
-| `quartus/top.vhd`, `pll_altera.vhd` | `fpga/basys3/top_basys3.vhd` | MMCME2_BASE 100->75 MHz (VCO 900 MHz /12); reset sync (btnC or !locked); btnU through `sync` -> external interrupt controller (`rtl/soc/irqctl.vhd`, since D8) -> ext_irq; LEDs |
+| `quartus/top.vhd`, `pll_altera.vhd` | `fpga/basys3/top_basys3.vhd` | MMCME2_BASE 100->75 MHz (VCO 900 MHz /12); reset sync (SW15 moved, or !locked); buttons and SW0 through `debounce` -> interrupt controller (`rtl/soc/irqctl.vhd`) -> ext_irq; LEDs |
 | `bootloader.qxp` (netlist), `bootloader/{top,devices}.vhd` | `rtl/soc/devices.vhd` | merged sim/hw devices; JTAG loader optional (`JTAG_LOADER`); generics `MEM_ADR_WIDTH`, `TICK_CYCLES`, `UART_SIM`; rx/tx ports |
 | `bootloader/ram.vhd` (altsyncram), `bootloader_sim/src/ram.vhd` | `rtl/soc/ram.vhd` | one model for sim and synth; BRAM inference (byte-write template); textio init. Read register no longer reset to 'X' |
 | `bootloader/jtag*.vhd`, `memory.vhd`, `bootloader.tcl` | `rtl/soc/jtag_mem.vhd`, `devices.vhd`/`ram.vhd` (second port), `fpga/basys3/load.tcl` | same protocol and address map on three BSCANE2 user registers; see `jtag-loader.md` for the differences (bit counting, key). `cpu_reset_n` is control bit 0 again, as `sys_res_n` |

@@ -61,13 +61,11 @@ the module's own resistors keep the display off while the FPGA is not configured
 - Burn-in: static bright pictures can leave an after-image. Dark background, and the display goes off after 3 minutes
   without input on the title, pause and game-over screens.
 
-## Planned registers (data address slot `01`)
+## Registers (data address slot `01`)
+Buttons and switches: header of `rtl/soc/irqctl.vhd` (0xFFFF4000 to 0xFFFF400C). Planned for the display:
+
 | Address | Register |
 |---|---|
-| 0xFFFF4000 | as today: pending bit of btnU in bit 0, any write clears it |
-| 0xFFFF4004 | interrupt enable: bit 0 the pending bit above (1 after reset), bit 1 input events (0 after reset) |
-| 0xFFFF4008 | debounced levels: bits 0 to 4 btnU, btnL, btnR, btnD, btnC; bit 5 SW0 |
-| 0xFFFF400C | input events, write 1 to clear: press in bits 0 to 5, release in bits 8 to 13 |
 | 0xFFFF4020 | display control: bit 0 on, bit 1 send a frame |
 | 0xFFFF4024 | display status: on, busy |
 | 0xFFFF6000 | framebuffer, write-only, one byte per pixel at offset y * 64 + x |
@@ -96,9 +94,11 @@ the module's own resistors keep the display off while the FPGA is not configured
 Orientation of the picture; order of the colours, and which contrast register belongs to which colour.
 
 ## Steps (one commit each, after the owner's OK)
+All steps go to the branch `game`; the owner reviews the branch before it is merged into `master`.
+
 | Step | Content | State |
 |---|---|---|
-| 1 | debounced buttons, input events, reset by SW15 | open |
+| 1 | debounced buttons, input events, reset by SW15 | done, `status.md` 2026-12-29 |
 | 2 | display hardware, simulation model of the SSD1331, load script, test pattern | open |
 | 3 | game logic and drawing, with a host test | open |
 | 4 | FreeRTOS program, self-playing build, regressions | open |

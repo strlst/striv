@@ -131,7 +131,7 @@ uses a fresh Vivado for that call instead (about 13 s). The session does not hol
 between loads.
 `LOADFLAGS`: `--verify` (read back), `--no-zero` (keep the rest of DMEM), `--hold` (don't start).
 **Check:** the `STRIV: loaded ...` line and `golden ...: MATCH`. Protocol and gotchas: `docs/notes/jtag-loader.md`.
-Press btnC to restart the program (on the memory as it is now); `make -C fpga/basys3 uart` just watches.
+Move SW15, up or down, to restart the program (on the memory as it is now); `make -C fpga/basys3 uart` just watches.
 If something goes wrong: end of S7c.
 
 ## S7b Hardware regression
@@ -176,10 +176,11 @@ What the programs print:
 | `c/md5`, `sort`, `multiply`, `towers`, `powers`, `matmul`, `primesieve` | results, then stops |
 | `c/inttest` | an exception, then a timer interrupt, with 3 s pauses |
 | `c/vecinttest` | after "program is finished", a timer interrupt about every 10 s; btnU raises the external interrupt |
+| `c/buttons` | a line for every press and release of the five buttons and SW0 (raised as interrupts) |
 | `c/time`, `c/mtime` | a message about every 2 s, forever |
 | `freertos/demo/rv32izicsr-miriv-gcc/main` | `primesieve:` and `matmul:` lines, mixed mid-line by preemption, ending with both `task completed` |
 
-`vecinttest`, `time` and `mtime` have no golden, so `make run` captures their output without checking
+`vecinttest`, `buttons`, `time` and `mtime` have no golden, so `make run` captures their output without checking
 it. Don't press btnU in the FreeRTOS demo: its handler does not clear the external interrupt, so it is
 expected to re-enter forever (not tested).
 
@@ -187,7 +188,7 @@ To try your own C program, put `foo.c` in `sw/c`, run `make -C sw/c foo.imem.mif
 `PROG=c/foo`. Check the size as in S1. S9 adds it to the regression.
 
 If something goes wrong:
-- No output: check that no other program has ttyUSB1 open, then press btnC.
+- No output: check that no other program has ttyUSB1 open, then move SW15 (reset).
 - A load hangs or fails: read `fpga/basys3/build/session/server.log`, run
   `make -C fpga/basys3 session-stop` and load again. `LOADFLAGS=--force-program` programs the
   loader bitstream again.

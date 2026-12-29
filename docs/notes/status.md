@@ -2,6 +2,15 @@
 
 Verification and numbers of a core change are in `core-deviations.md`; for D1 to D4 they are here.
 
+## 2026-12-29: Goal 5 step 1, buttons as interrupts, reset by SW15
+- `irqctl.vhd` has an enable register, the levels of the five buttons and SW0, and an event bit for every press and release.
+  The register at 0xFFFF4000 works as before, but only that address clears it now (it was the whole 16 KB region). New
+  `debounce.vhd` and `toggle_reset.vhd`; btnC is no longer the reset. No change in `rtl/core`.
+- New tests: unit benches `irqctl` and `inputs`, program `asm/inputs` (driven by the new `tb_cpu` generic `INPUT_SCRIPT`), and
+  `c/buttons` to try the buttons by hand.
+- Verified in GHDL: unit benches, program regression (also through the JTAG loader), riscv-tests, and the interrupt sweep with
+  stride 5, all without a failure. On the board: `hw_regress.sh`, riscv-tests, and buttons, SW0 and SW15 by hand (owner).
+
 ## 2026-12-29: Goal 5 planned anew, falling-blocks game on a PmodOLEDrgb
 - Owner: the game on the switches, LEDs and seven-segment display is cancelled. The new one uses an OLED module on JB and
   the push buttons. Plan approved, nothing implemented yet; decisions, researched pinout and steps: `game-demo.md`.

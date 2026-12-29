@@ -69,7 +69,7 @@ group main "${CORE[@]}" "${SIM[@]}" "${SOC[@]}" sim/tb/tb_cpu.vhd sim/unit/tb_ut
 for d in sim/unit/*/; do
     t="$(basename "$d")"
     files=("${CORE[@]}" sim/unit/tb_util_pkg.vhd)
-    { [ "$t" = cache_mem ] || [ "$t" = jtag_mem ] || [ "$t" = counter ]; } && files+=("${SIM[@]}" "${SOC[@]}")
+    [[ " cache_mem jtag_mem counter irqctl inputs " == *" $t "* ]] && files+=("${SIM[@]}" "${SOC[@]}")
     [ -f "$d/ram.vhd" ] && files+=("sim/unit/$t/ram.vhd")
     for f in "$d"tb*.vhd; do files+=("sim/unit/$t/$(basename "$f")"); done
     group "unit_$t" "${files[@]}"
