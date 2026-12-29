@@ -1,88 +1,110 @@
-# Goal 5: interactive FreeRTOS game demo
+# Goal 5: falling-blocks game on FreeRTOS with the PmodOLEDrgb
 
-Status: on the roadmap (owner, 2026-12-27), before CI. Nothing is implemented. The owner leans towards "Reactor"
-(2026-12-28), not final. The work gets its own plan. Sizes and timings marked "est." are design estimates.
+Status: plan approved by the owner on 2026-12-29, implementation in steps (table at the end). Values marked "est." are
+estimates. This replaces the earlier plan for a game on the switches, LEDs and seven-segment display ("Reactor"), which
+the owner cancelled; it is in the git history of this file.
 
-## What the owner wants
-- A FreeRTOS multitasking program that shows FreeRTOS running on the Basys 3 with physical interaction: board controls
-  in, immediate feedback on the seven-segment display (SSD) and the LEDs.
-- The program reads the switches and controls the SSD and the LEDs.
-- Push buttons raise interrupts that handle input state changes. The main loop inside a task is a small game loop.
-- Debug output over the UART if possible.
+## Purpose and scope
+A small game on a Digilent PmodOLEDrgb (96x64 RGB OLED, SSD1331 controller, SPI), played with the five push buttons. It
+shows FreeRTOS running with physical input and immediate visible feedback. No change in `rtl/core`. No IP core: Digilent's
+PmodOLEDrgb IP needs an AXI bus (two slaves), and the block needed here is smaller.
 
-## Device access
-The request says "DMA". The working assumption is memory-mapped registers, like the UART and the timer: a few bytes of
-I/O gain nothing from real DMA, which would need a second master on DMEM, and the second BRAM port already belongs to
-the JTAG loader (`rtl/soc/devices.vhd`). To be confirmed by the owner.
+| Topic | Decision (owner, 2026-12-29) |
+|---|---|
+| Game | falling blocks: 7 pieces in shuffled sets of 7, next piece, soft and hard drop, rotation with a one-cell wall nudge, score, lines, level, restart |
+| System | FreeRTOS, a new program beside the present demo, which keeps its goldens |
+| Drawing | framebuffer in FPGA block RAM, 8-bit colour, sent over SPI by hardware |
+| Layout | portrait, 64x96, the board is turned by 90 degrees; field of 10x20 cells of 4 pixels |
+| Port | JB; JA stays free for `ext-irq-pmod.md` |
+| Input | the 5 buttons raise interrupts; SW0 up is pause. The LEDs and the seven-segment display are not used by the game |
+| Reset | btnC becomes a game button. Any edge of SW15 resets; its position does not matter |
+| Power-off | before the load script programs a new bitstream it holds the CPU and waits until the display has powered down |
+| Test | a second build plays itself with a fixed seed and logs to the UART; checked in GHDL and on the board |
 
-## Game candidates (comparison of 2026-12-27)
-**Recommended: "Reactor"**, whack-a-mole on the switches. Every LED sits directly above a switch.
-- A lit LED is a leak; toggling the switch below it repairs it. A fast blink means it is about to expire.
-- An expired leak costs a life, a wrong toggle costs points. The game speeds up and ends at 0 lives.
-- SSD: two digits score, one digit lives, one digit shows a direction prompt that is answered with btnU/L/R/D.
-- UART: event log.
-- Tasks (est.): button ISR feeding a queue; one game task (priority 4, 20 ms frame) that alone owns the state; three
-  leak tasks and a prompt task (priority 3) with their own deadlines; a log task (priority 1) for the blocking UART.
-- A single loop could also run this game, and one 80-character log line (about 7 ms) would not visibly disturb a 20 ms
-  frame. The benefit of FreeRTOS has to be shown on purpose, see the first proposal below.
+The board is turned counter-clockwise: display on top, buttons below. btnR = rotate, btnU = left, btnD = right, btnL = soft
+drop, btnC = hard drop.
 
-**Runner-up: LED Pong** for two players: the LED row is the court, btnL and btnR are the paddles, the SSD shows the score.
-Easiest to understand and to build, but the switches are decoration and one loop would do. Possible first milestone on
-the same peripherals.
+## Module: pinout
+Valid for **rev B** of the module. Digilent's manual, schematic and HDL agree on the signals; the Basys 3 manual, the master
+XDC and Vivado's board files agree on the FPGA pins. All are LVCMOS33 with 200 ohm in series on the Basys 3.
 
-**Second opinion (2026-12-28).** A second comparison ranked twelve games before reading this one. Its first place, tied
-with a Pong variant, was the core of Reactor (leaks with deadlines, repaired by the switch below). It would keep that
-core and change the rest. Proposals, most valuable first, none decided:
-1. **"Break it" mode.** A setting makes the game task print about 2000 characters itself (about 170 ms at 115200 baud), so
-   the LEDs and the input freeze. In normal mode the low-priority log task prints the same text and the game stays smooth.
-2. **Replace the direction prompt.** It draws eyes and hands away from the switches and feels bolted on. Instead the
-   player chooses when to use the buttons: btnL and btnR send a coolant dot along the LEDs that extends the fuses it
-   passes, btnU freezes all fuses for a moment (earned by repairs, charge shown on the decimal points), btnD starts and
-   pauses.
-3. **Fair difficulty.** Start with one leak of about 2.5 s and go up to four of about 1 s; never two neighbours at once or
-   the switch just used; rounds of 60 to 90 s (est.).
-4. **Forgive slips.** A wrong toggle costs points, never a life; ignore further edges of a switch for about 100 ms.
-5. **One spawner task with a table of deadlines** instead of three leak tasks, unless they are kept for teaching.
+| Pmod pin | Signal | FPGA pin (JB) | Notes |
+|---|---|---|---|
+| 1 | CS# | A14 | pull-up on the module |
+| 2 | SDIN | A16 | |
+| 3 | not connected | B15 | there is no data line back, the display is write-only |
+| 4 | SCLK | B16 | |
+| 5, 11 | GND | | |
+| 6, 12 | VCC 3.3 V | | never 5 V: the controller's absolute maximum is 4 V |
+| 7 | D/C# | A15 | low for commands **and their parameters**, high for pixel data |
+| 8 | RES# | A17 | pull-up on the module |
+| 9 | VCCEN | C15 | enables the 14 V panel supply; pull-down on the module |
+| 10 | PMODEN | C16 | logic power (switches the display's ground); pull-down on the module |
 
-The moving dot of Pong can be built first: it tests the new devices and becomes the coolant dot.
+Looking into the socket, the upper row is pins 6 to 1 from left to right, the lower row 12 to 7. Inserting the module one
+column off can reverse its supply. The Basys 3 disables the FPGA's pull-ups during configuration (schematic rev D.1), so
+the module's own resistors keep the display off while the FPGA is not configured.
 
-**Try by hand before planning:** flip the switches quickly for some minutes. If that is slow or painful, or the finger
-hides the LED, Pong is the better choice. The rating of the switches is unknown.
+## Module: protocol
+- SPI mode 3, MSB first, clock period at least 150 ns. 75 MHz / 12 = 6.25 MHz (160 ns); a divider of 11 is too fast.
+  A frame in 8-bit colour (6144 bytes) takes 7.9 ms.
+- CS# setup 75 ns and hold 60 ns; data and D/C# setup and hold 40 ns. D/C# is sampled with the last bit of a byte.
+- Power on: PMODEN = 1, wait 20 ms; RES# low for 1 ms, then high for 2 ms; initialization; first picture; VCCEN = 1, wait
+  100 ms; command AF; wait 100 ms. The Digilent code waits only 25 ms after VCCEN, the panel datasheet asks for 100 ms.
+- Power off: command AE; VCCEN = 0; wait 400 ms; PMODEN = 0. The panel maker does not guarantee the display after a
+  sudden power loss in operation. Digilent's `OLEDrgb_end()` stops the SPI before it sends AE; do not copy it.
+- Initialization, Digilent's list with the format byte 32 (256 colours, RRRGGGBB) instead of 72 (65536 colours):
+  `FD 12, AE, A0 32, A1 00, A2 00, A4, A8 3F, AD 8E, B0 0B, B1 31, B3 F0, 8A 64 8B 78 8C 64, BB 3A, BE 3E, 87 06, 81 91,
+  82 50, 83 7D, 2E`, then the window `15 00 5F, 75 00 3F`. Keep contrast and current at these values: no source states a
+  safe maximum. After the last pixel the write position returns to the start, so further frames need no address command.
+- The panel refreshes at about 107 Hz. There is no tearing signal.
+- Burn-in: static bright pictures can leave an after-image. Dark background, and the display goes off after 3 minutes
+  without input on the title, pause and game-over screens.
 
-Rejected: snake on the SSD segments (hard to read, no use for the switches), Simon (sequential, no multitasking),
-reaction timer (trivial), hex number to switches race (not obvious to a bystander), bomb defusal (rules need a manual),
-SSD tunnel dodger (four columns are too few).
+## Planned registers (data address slot `01`)
+| Address | Register |
+|---|---|
+| 0xFFFF4000 | as today: pending bit of btnU in bit 0, any write clears it |
+| 0xFFFF4004 | interrupt enable: bit 0 the pending bit above (1 after reset), bit 1 input events (0 after reset) |
+| 0xFFFF4008 | debounced levels: bits 0 to 4 btnU, btnL, btnR, btnD, btnC; bit 5 SW0 |
+| 0xFFFF400C | input events, write 1 to clear: press in bits 0 to 5, release in bits 8 to 13 |
+| 0xFFFF4020 | display control: bit 0 on, bit 1 send a frame |
+| 0xFFFF4024 | display status: on, busy |
+| 0xFFFF6000 | framebuffer, write-only, one byte per pixel at offset y * 64 + x |
 
-## Dependencies
-1. **Address space.** All four device slots are taken (`devices.vhd`, `iomux`). Slot `01` holds only `irqctl`, which
-   ignores the rest of the address, so any write there clears the pending bit. Decode the slot further and keep
-   0xFFFF4000 as it is, because existing programs use it.
-2. **Interrupts.** `irqctl` has one line (btnU). It needs one pending and one enable bit per button, combined into the
-   existing `ext_irq`, so no core change is expected. The Pmod JA idea (`ext-irq-pmod.md`) needs the same controller.
-3. **Board I/O.** The top level and the XDC have no switches, SSD, LEDs 4 to 15, btnL, btnR or btnD. LEDs 0 to 3 show
-   board status and have to be freed or moved. btnC is the reset.
-4. **Debounce and SSD multiplexing.** Suggested in hardware: bouncing buttons would cause interrupt bursts, and
-   multiplexing in software would need a tick of about 1 kHz (now 100 Hz).
-5. **FreeRTOS configuration.** Task notifications are off, and `queue.c` is not in the build. `memcpy` in the demo's
-   `util.c` returns the advanced pointer instead of `dest`; fix that before anything relies on it.
-6. **Interrupt handler.** The present demo's `external_interrupt_handler` does not clear the pending bit. From reading
-   the code, a btnU press should therefore re-enter it forever since D8 (not tested).
-7. **Memory.** The present demo uses 10960 of 16384 bytes of IMEM and 5728 of DMEM (`_end`), without the boot stack.
-   The game needs about 13 to 14 KB of IMEM (est.). `puttime` has no callers and pulls in the 64-bit division routines.
-8. **Reset.** btnC does not restore `.data` and `.bss` (the BRAM keeps its contents), so the program must
-   initialise its state itself.
+## Design rules
+- Hardware runs the power and initialization sequences, so a program error cannot break their order. Only the loss of the
+  clock resets the sequencer. A reset or a program load clears the "on" bit, and the display powers down in order. Each
+  reset therefore blanks it for about 0.7 s (est.).
+- Hardware cannot protect the display when the board is switched off. `make -C fpga/basys3 oled-off` (planned) is to be
+  used before that.
+- The program changes the framebuffer only while no frame is being sent.
+- The interrupt handler clears its events and puts them in a queue. The game task (20 ms frame) alone owns the game state; a
+  low-priority log task prints to the slow UART, so the output never delays the game.
+- The game logic is plain C without hardware or OS calls, so it can also be tested on the host.
+- `memcpy` in the present demo's `util.c` returns the advanced pointer instead of `dest`; the new program needs a correct one.
+- A reset does not restore `.data` and `.bss` (the BRAM keeps its contents), so the program sets up its state itself.
+- Memory (est., 16 KB each): IMEM 8 to 9 KB for kernel, port and queue, and 4 to 5 KB for the game; DMEM about 6 KB in all.
 
-## Testing
-- GHDL: `tb_cpu` can only pulse one interrupt line once. It needs a stimulus file (cycle, buttons, switches) and a log of
-  LED and SSD writes. With a fixed random seed the UART log can be compared with a golden. Simulation is slow, so use a
-  faster tick and a short game.
-- Board: a build that plays by itself lets `hw_regress.sh` cover the program; real play is checked by hand.
+## Before the module is plugged in for the first time (board off while plugging)
+1. The module is rev B; its pin 1, VCC and GND labels match the table; VCC and GND are not shorted.
+2. With the new bitstream and without the module, JB pins 9 and 10 stay low during configuration and until a program turns
+   the display on.
+3. Both pin rows are fully seated, not shifted by one column.
 
-## Open decisions (owner)
-1. Reactor for good? With which of the proposals above, mainly the button actions instead of the prompt?
-2. Memory-mapped registers instead of real DMA?
-3. Does btnC stay the reset?
-4. Debounce and SSD multiplexing in hardware?
-5. Where do the status signals on LEDs 0 to 3 go?
-6. Design the interrupt controller for the Pmod JA lines at the same time?
-7. A new program beside the present FreeRTOS demo, which keeps its goldens?
+## To be settled on the real module
+Orientation of the picture; order of the colours, and which contrast register belongs to which colour.
+
+## Steps (one commit each, after the owner's OK)
+| Step | Content | State |
+|---|---|---|
+| 1 | debounced buttons, input events, reset by SW15 | open |
+| 2 | display hardware, simulation model of the SSD1331, load script, test pattern | open |
+| 3 | game logic and drawing, with a host test | open |
+| 4 | FreeRTOS program, self-playing build, regressions | open |
+
+## Sources
+- PmodOLEDrgb: Digilent reference manual and schematic rev B.0 (`digilent.com/reference/pmod/pmodoledrgb`), code in
+  `github.com/Digilent/vivado-library`, `ip/Pmods/pmodOLEDrgb_v1_0` (MIT)
+- Solomon Systech SSD1331 datasheet rev 1.2; panel datasheet UG-9664HDDAG01
+- Basys 3 reference manual and schematic rev D.1; `Basys-3-Master.xdc` in `github.com/Digilent/digilent-xdc`

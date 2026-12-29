@@ -2,6 +2,10 @@
 
 Verification and numbers of a core change are in `core-deviations.md`; for D1 to D4 they are here.
 
+## 2026-12-29: Goal 5 planned anew, falling-blocks game on a PmodOLEDrgb
+- Owner: the game on the switches, LEDs and seven-segment display is cancelled. The new one uses an OLED module on JB and
+  the push buttons. Plan approved, nothing implemented yet; decisions, researched pinout and steps: `game-demo.md`.
+
 ## 2026-12-28: B23, mcycle and minstret count (core deviation D12)
 - Owner-approved plan; new program `asm/counters`, and the interrupt sweep now also checks the number of retired
   instructions. All simulation and board checks pass: `core-deviations.md` D12.
@@ -25,8 +29,7 @@ Verification and numbers of a core change are in `core-deviations.md`; for D1 to
 - `mcycle`/`minstret` logged as B23 (not implemented); owner: before CI.
 
 ## 2026-12-27: roadmap, interactive FreeRTOS game demo before CI
-- Owner: a game demo with switches, buttons, LEDs and seven-segment display becomes Goal 5; CI moves to Goal 6 (older
-  entries call CI goal 5). Only planned, see `game-demo.md`.
+- Owner: a game demo becomes Goal 5; CI moves to Goal 6 (older entries call CI goal 5). Planned anew on 2026-12-29.
 
 ## 2026-12-27: B21 fixed, interrupt priority external, software, timer (core deviation D10)
 - Owner-approved plan; two branches swapped in `trap.vhd`, and one wrong vector corrected in the `trap` unit bench. All

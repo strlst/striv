@@ -181,7 +181,7 @@ What the programs print:
 
 `vecinttest`, `time` and `mtime` have no golden, so `make run` captures their output without checking
 it. Don't press btnU in the FreeRTOS demo: its handler does not clear the external interrupt, so it is
-expected to re-enter forever (not tested, `docs/notes/game-demo.md`).
+expected to re-enter forever (not tested).
 
 To try your own C program, put `foo.c` in `sw/c`, run `make -C sw/c foo.imem.mif foo.dmem.mif` and load
 `PROG=c/foo`. Check the size as in S1. S9 adds it to the regression.

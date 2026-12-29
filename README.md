@@ -44,7 +44,7 @@ portably or for Xilinx.
 - **Bugs from the original are fixed, one at a time.** All of those found so far are
   fixed, in the core and in the software. `docs/notes/miriv-bugs.md` lists every bug with
   its evidence and its fix.
-- **Next:** an interactive FreeRTOS game demo, then CI, then a look at whether Linux is feasible on this
+- **Next:** a FreeRTOS game on a small OLED display, then CI, then a look at whether Linux is feasible on this
   board.
 
 ## Quick start
@@ -115,7 +115,7 @@ and these files are what keeps that work consistent from one session to the next
 | `docs/notes/core-deviations.md` | Every code change to the core since miriv, with reason and verification |
 | `docs/notes/miriv-bugs.md` | Bugs found in the original design and software, with evidence and state (fixed or open) |
 | `docs/notes/ext-irq-pmod.md` | Future target: external interrupt lines on Pmod JA, driven by an MCU board |
-| `docs/notes/game-demo.md` | Next goal: interactive FreeRTOS game demo with the board's switches, buttons, LEDs and display |
+| `docs/notes/game-demo.md` | Next goal: a FreeRTOS game on a PmodOLEDrgb display, played with the push buttons |
 
 ## Origin and credits
 

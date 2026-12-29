@@ -19,9 +19,9 @@ Goals 1 to 4 are reached: port to the Basys 3 (1), loading programs over JTAG wi
 an open Vivado session (3), the full `riscv-tests` suite (4). `fence_i` stays skipped until Zifencei gets implemented some
 time later.
 
-5. **Interactive FreeRTOS game demo** (owner, 2026-12-27): a multitasking game on the board; switches, LEDs and the
-   seven-segment display as memory-mapped devices, push buttons as interrupts, debug output over the UART. Working
-   choice: "Reactor" (not final). Candidates, dependencies, open decisions: `docs/notes/game-demo.md`.
+5. **FreeRTOS game on an OLED** (owner, 2026-12-29): a falling-blocks game on a Digilent PmodOLEDrgb, played with the push
+   buttons; framebuffer and display control in hardware, debug output over the UART. Decisions, pinout, steps and their
+   state: `docs/notes/game-demo.md`. Read its power sequence before touching anything that drives the display.
 6. CI on GitHub where it fits (GHDL sim and sw builds; no Vivado in CI).
 7. Evaluate whether Linux is feasible on striv on a Basys 3.
 8. Maybe move to SystemVerilog once the port is mature.

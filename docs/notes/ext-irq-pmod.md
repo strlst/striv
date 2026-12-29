@@ -10,8 +10,8 @@ on striv reports over the UART (/dev/ttyUSB1) which line fired.
 ## Dependencies (striv side)
 1. **More than one external line.** `rtl/soc/irqctl.vhd` latches one line and drives the core's level input `ext_irq`
    (MEIP, mcause 0x8000000b; `core-deviations.md` D8). Extend it to N lines with per-line pending and enable, and a
-   claim/acknowledge register so the handler can tell which line fired. No core change is expected. The game demo needs the
-   same controller, including the address decoding in slot `01` (`game-demo.md`, Dependencies 1 and 2).
+   claim/acknowledge register so the handler can tell which line fired. No core change is expected. The game demo adds
+   the address decoding in slot `01`, an enable register and events for the buttons (`game-demo.md`); build on those.
 2. **Pins.** Constraints for JA1-4, 7-10 (J1 L2 J2 G2 H1 K2 H2 G3; check against the Basys 3 master XDC),
    LVCMOS33, plus a PULLDOWN so open pins stay inactive. Each line goes through `sync`. A short glitch
    filter may be needed for flying wires. Decide what happens to `btnU`: keep it as an extra line, or OR it in.
