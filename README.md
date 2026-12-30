@@ -6,8 +6,9 @@ striv is the revival of **miriv**, a processor that started in an undergraduate 
 at TU Wien. The course framework, a skeleton of the processor together with the Altera
 environment around it, was prepared by the
 [Embedded Computing Systems group](https://informatics.tuwien.ac.at/orgs/e191-02/) (E191-02).
-Within that framework I implemented the RV32I CPU, and later extended it to RV32IM + Zicsr
-with traps, interrupts and a FreeRTOS port as my bachelor thesis project.
+Within that framework I implemented the RV32I CPU together with my lab partner, YungCaritas.
+I later extended it to RV32IM + Zicsr with traps, interrupts and a FreeRTOS port as my
+bachelor thesis project.
 
 miriv targeted Altera Cyclone IV boards (DE2-115, DE0-Nano) with Quartus and ModelSim.
 striv moves the processor to a Xilinx Artix-7 (Basys 3, XC7A35T) with Vivado. The Altera
@@ -21,7 +22,7 @@ open-source GHDL.
 | Traps | M-mode exceptions and interrupts, CLINT-style timer (`mtime` / `mtimecmp`), one external interrupt |
 | Memory | 16 KiB instruction + 16 KiB data in block RAM, separate ports |
 | Peripherals | UART (115200 8N1), timer, JTAG program loader |
-| Clock | 75 MHz on the Basys 3 (about 2800 LUTs, 8 block RAMs) |
+| Clock | 75 MHz on the Basys 3 (about 3200 LUTs, 10 block RAMs) |
 | Software | bare-metal C and assembly, FreeRTOS 10.4.6 demo |
 
 ## Where it stands
@@ -119,6 +120,10 @@ and these files are what keeps that work consistent from one session to the next
 | `docs/notes/game-demo.md` | The FreeRTOS game on a PmodOLEDrgb display, played with the push buttons |
 
 ## Origin and credits
+
+The original RV32I CPU was developed together with YungCaritas, within the course framework of
+the Embedded Computing Systems group at TU Wien (see the introduction). The predecessor
+repository is [riscv-bt](https://codeberg.org/strlst/riscv-bt).
 
 The original Altera framework and the thesis are not part of this repository.
 

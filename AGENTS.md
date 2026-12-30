@@ -8,8 +8,8 @@ recurring procedures go in `SKILLS.md`.
 striv revives **miriv**, a RISC-V (RV32IM + Zicsr, M-mode traps, CLINT-style
 timer) 5-stage pipelined VHDL processor. Provenance (get this right in anything public): the
 lab-course framework (processor skeleton + Altera environment) is by TU Wien's Embedded Computing
-Systems group (E191-02); the owner implemented the RV32I CPU in that course and extended it to
-RV32IM + Zicsr in the bachelor thesis (see `thesis/`); the Xilinx/GHDL framework is new in striv.
+Systems group (E191-02); the owner and their lab partner, YungCaritas, implemented the RV32I CPU together in
+that course; the owner extended it to RV32IM + Zicsr in the bachelor thesis (see `thesis/`); the Xilinx/GHDL framework is new in striv.
 The original targeted Altera Cyclone IV (DE2-115 / DE0-Nano) with
 Quartus and ModelSim. striv targets a **Digilent Basys 3 (Xilinx Artix-7
 XC7A35T-1CPG236C)** with **Vivado 2023.2**, and simulates with **GHDL**.

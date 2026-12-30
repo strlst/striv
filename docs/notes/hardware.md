@@ -22,8 +22,9 @@
 2026-12-29 (with the display), 75 MHz: WNS +0.532 ns, WHS +0.036 ns, 0 latches; 3208 LUT, 1747 FF, 10 BRAM tiles. The worst path is in the multiplier. The margin is thin.
 
 ## Reading the timing slack (WNS)
-- The worst path is inside the single-cycle multiplier (`muldiv2`), so the routed WNS mostly reflects how well that
-  block happened to be placed. Any netlist change, however unrelated, moves it.
+- The worst path is inside the multiplier array (`muldiv2`), which has to settle within one clock cycle, so the routed WNS
+  mostly reflects how well that block happened to be placed. Any netlist change, however unrelated, moves it. (A multiplication
+  as a whole spends 3 cycles in EX, 2 of them stalls: operand registers, array, result.)
 - Measured 2026-12-27 with 24 default-flow builds each, before and after D9, with small neutral changes to the placer
   input: before, mean 0.565 ns (0.219 to 0.778); after, mean 0.548 ns (0.108 to 0.850). The difference is within the
   noise, and the worst path was in the multiplier in every build.
